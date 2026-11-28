@@ -1,0 +1,25 @@
+{
+  "name": "tsukuba-cs-master-thesis",
+  "version": "1.0.0",
+  "description": "minitype による筑波大学大学院システム情報工学研究群情報理工学位プログラム 修士論文用テンプレート",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "NODE_OPTIONS=--import=tsx vite",
+    "build": "tsx src/templates/index.ts",
+    "typecheck": "tsc --noEmit",
+    "format": "biome check --write ."
+  },
+  "dependencies": {
+    "@minitype/minitype": "^0.2.0",
+    "@minitype/tsx": "^0.2.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@minitype/vite-plugin": "^0.3.1",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0"
+  }
+}
