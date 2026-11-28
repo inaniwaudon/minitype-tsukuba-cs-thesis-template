@@ -26,6 +26,7 @@ const mdxComponents = {
   Cite: components.Cite,
   Description: components.Description,
   FigureFloat: components.FigureFloat,
+  Publications: components.Publications,
   TableFloat: components.TableFloat,
   ...components.mdTableComponents,
   // URL は本文と同じ書体で組む（LaTeX で URL をそのまま記述した場合と同様）．
@@ -75,6 +76,8 @@ export type Content = {
   /** 章ごとのブロック． */
   chapters: Blocks[];
   acknowledgments: Blocks;
+  /** 著者論文リスト．publications.mdx がない場合は空． */
+  publications: Blocks;
   /** 付録の章ごとのブロック． */
   appendices: Blocks[];
   /** 本文の目次のエントリ． */
@@ -92,15 +95,16 @@ const isHeading = (
   (block as Block).type === "text" &&
   /^h[1-4]$/.test((block as { textType: string }).textType);
 
-/** 概要・謝辞として扱う，src/chapters 内のファイル名． */
+/** 概要・謝辞・著者論文リストとして扱う，src/chapters 内のファイル名． */
 const ABSTRACT_FILE = "abstract.mdx";
 const ACKNOWLEDGMENTS_FILE = "acknowledgments.mdx";
+const PUBLICATIONS_FILE = "publications.mdx";
 /** 付録として扱う，src/chapters 内のファイル名（99a-xxx.mdx，99b-xxx.mdx，...）． */
 const APPENDIX_FILE = /^99[a-z]-/;
 
 /**
  * MDX ファイルを評価する．
- * src/chapters 内の abstract.mdx を概要，acknowledgments.mdx を謝辞とし，
+ * src/chapters 内の abstract.mdx を概要，acknowledgments.mdx を謝辞，publications.mdx を著者論文リストとし，
  * それ以外の MDX ファイルをファイル名順に連結したものを本文とする（各ファイルの先頭の見出し（#）が章見出しとなる）．
  * ただし，99a-，99b-，... で始まる MDX ファイルは，同様にファイル名順に連結して付録とする．
  */
@@ -121,7 +125,8 @@ export const loadContent = async (): Promise<Content> => {
       (name) =>
         name.endsWith(".mdx") &&
         name !== ABSTRACT_FILE &&
-        name !== ACKNOWLEDGMENTS_FILE,
+        name !== ACKNOWLEDGMENTS_FILE &&
+        name !== PUBLICATIONS_FILE,
     )
     .sort();
   const chapters: Blocks[] = [];
@@ -130,6 +135,13 @@ export const loadContent = async (): Promise<Content> => {
   }
 
   const acknowledgments = await optional(ACKNOWLEDGMENTS_FILE);
+  const publications = await optional(PUBLICATIONS_FILE);
+  // 著者論文リストの見出し（学術論文誌，国際会議等）には番号を振らず，目次にも載せない
+  for (const block of publications) {
+    if (isHeading(block)) {
+      (block as { unnumbered?: boolean }).unnumbered = true;
+    }
+  }
 
   // 付録は参考文献の後に置くため，引用番号が本文・謝辞の後に振られるよう最後に評価する
   const appendices: Blocks[] = [];
@@ -195,6 +207,7 @@ export const loadContent = async (): Promise<Content> => {
     abstract,
     chapters,
     acknowledgments,
+    publications,
     appendices,
     toc,
     appendixToc,

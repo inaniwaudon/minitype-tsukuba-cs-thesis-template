@@ -16,7 +16,7 @@ import {
   ref,
 } from "@minitype/minitype";
 import { type InlineChildren, InlineMath } from "@minitype/tsx";
-import { cite } from "./bibliography.js";
+import { cite, publicationList } from "./bibliography.js";
 import {
   bp,
   Cvs,
@@ -85,6 +85,13 @@ export const toInlines = (children: unknown): InlineOrExtender[] => {
  */
 export const Cite = ({ id }: { id: string }) =>
   cite(...id.split(",").map((key) => key.trim()));
+
+/**
+ * 著者論文リストの区分の文献．publications.mdx で用いる．
+ * 文献は src/references.bib に記述し，キーをカンマ区切りで指定する（例：`<Publications ids="a,b" />`）．
+ */
+export const Publications = ({ ids }: { ids: string }) =>
+  publicationList(ids.split(",").map((key) => key.trim()));
 
 // ------
 // 数式

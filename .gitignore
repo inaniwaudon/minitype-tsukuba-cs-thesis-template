@@ -1,8 +1,5 @@
 node_modules/
 font-caches.db*
-*.pdf
-!src/assets/**/*.pdf
-
 sample-jp-utf8
 
 fonts/SourceHanSerifJP-Regular.otf

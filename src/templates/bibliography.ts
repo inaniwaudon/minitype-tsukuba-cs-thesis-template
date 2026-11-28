@@ -7,6 +7,7 @@ import {
   hbox,
   type InlineExtender,
   type InlineOrExtender,
+  li1,
   p,
   parseBibtex,
   type Reference,
@@ -39,10 +40,10 @@ const formatNames = (authors: string[]) => {
   const kanji = names.some(isKanji);
   if (names.at(-1) === "others") {
     names.pop();
-    return `${names.join(", ")}${kanji ? "ほか" : " et al."}`;
+    return `${names.join(kanji ? "，" : ", ")}${kanji ? "ほか" : " et al."}`;
   }
   if (names.length <= 2 || kanji) {
-    return names.join(kanji ? ", " : " and ");
+    return names.join(kanji ? "，" : " and ");
   }
   return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
 };
@@ -67,9 +68,11 @@ const items = (...values: (string | undefined | InlineOrExtender[])[]) =>
 /**
  * 文献の項目を整形する．
  * ブロック（著者，題目，出版情報等）をピリオドで，ブロック内の項目をカンマで区切る．
+ * 和文の文献（著者名または題目に和文を含む）では，本文と同様に全角の「，」「．」で区切る．
  */
 const formatEntry = (ref: Reference): InlineOrExtender[] => {
   const title = decodeLatex(ref.title);
+  const kanji = isKanji([...ref.authors, title].join(""));
   const year = ref.year ? String(ref.year) : "";
   const volumeNumber = (value: { volume?: string; number?: string }) => [
     value.volume && `Vol. ${value.volume}`,
@@ -105,7 +108,10 @@ const formatEntry = (ref: Reference): InlineOrExtender[] => {
       blocks.push(items(title));
       blocks.push(
         items(
-          booktitle.length > 0 ? ["In ", ...booktitle] : "",
+          // 和文の書名には「In」を付けない
+          booktitle.length > 0 && !isKanji(ref.booktitle)
+            ? ["In ", ...booktitle]
+            : booktitle,
           ...volumeNumber(ref),
           pages(ref),
           ref.address,
@@ -140,13 +146,17 @@ const formatEntry = (ref: Reference): InlineOrExtender[] => {
     .filter((block) => block.length > 0)
     .flatMap((block, i, all) => {
       const inlines = block.flatMap((item, j) =>
-        j === 0 ? item : [", ", ...item],
+        j === 0 ? item : [kanji ? "，" : ", ", ...item],
       );
       // 末尾にピリオドがなければ追加する（BibTeX の add.period$ に相当）
       const last = inlines.at(-1);
       const period =
-        typeof last === "string" && /[.!?]$/.test(last) ? [] : ["."];
-      return [...inlines, ...period, ...(i < all.length - 1 ? [" "] : [])];
+        typeof last === "string" && /[.!?．。！？]$/.test(last)
+          ? []
+          : [kanji ? "．" : "."];
+      // 全角のピリオドは後ろにアキを含むため，空白は欧文の文献のみ加える
+      const space = i < all.length - 1 && !kanji ? [" "] : [];
+      return [...inlines, ...period, ...space];
     });
 };
 
@@ -251,3 +261,21 @@ export const bibliography = (): Block[] => {
     }),
   ];
 };
+
+/**
+ * 著者論文リストの区分（学術論文誌，国際会議等）の文献を，番号なしの箇条書きで列挙する．
+ * MDX の箇条書きと同じく，li1 の項目を gapRole="list" のボックスにまとめる．
+ */
+export const publicationList = (keys: string[]): Block =>
+  box(
+    keys
+      .filter((key) => {
+        if (!(key in store.entries)) {
+          console.warn(`Publication not found: ${key}`);
+          return false;
+        }
+        return true;
+      })
+      .map((key) => li1([formatEntry(store.entries[key])])),
+    { gapRole: "list", splitable: true },
+  );

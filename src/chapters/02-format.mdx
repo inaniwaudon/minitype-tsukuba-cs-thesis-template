@@ -34,12 +34,29 @@
 - `01-introduction.mdx`（第1章）
 - `02-format.mdx`（第2章）……
 - `acknowledgments.mdx`（謝辞）
+- `publications.mdx`（著者論文リスト）
 - `99a-example.mdx`（付録A）
 - `99b-data.mdx`（付録B）
 
 不要な章は削除して構わない．
 章を増やす場合は，`03-name.mdx` のように記述する．
 `name` の部分は論文の内容には影響を与えないので，自由に設定できる．
+
+### 見出し
+
+見出しは表<Ref label="table:heading" />のように記述する．
+目次には章，節，小節が掲載される．
+
+<TableFloat caption="見出しの記述方法" label="table:heading" placement="t">
+| MDX | LaTeX | 番号 |
+| :--- | :--- | :--- |
+| `# 見出し` | `\chapter`（章） | 第 1 章 |
+| `## 見出し` | `\section`（節） | 1.2 |
+| `### 見出し` | `\subsection`（小節） | 1.2.3 |
+| `#### 見出し` | `\subsubsection`（小小節） | なし |
+</TableFloat>
+
+### 脚注・リンク
 
 本文には脚注を挿入することもできる[^fn]．
 リンクを記述する場合は，https://example.com のようにそのまま記述すればよい．
@@ -51,28 +68,41 @@
 
 図表には番号と説明（caption）を付けて，文章中で参照する．
 表<Ref label="table:fundamental_data_type" />と図<Ref label="figure:sample" />はそれぞれ表と図の例である．
-表は `TableFloat` 要素の中に Markdown の表を記述する．
+
 図は `FigureFloat` 要素で PDF，PNG，JPEG，SVG のいずれかの画像を指定して挿入する．
+
+表は `TableFloat` 要素の中に Markdown の表を記述する．
+
 表の説明は上に，図の説明は下に配置される．
-図表の番号は `Ref` 要素により参照できる．
+図表は `Ref` 要素を用いて参照する．
+
+<FigureFloat src="assets/sample.pdf" width="3cm" caption="図の例" label="figure:sample" placement="b" />
 
 <TableFloat caption="表の例" label="table:fundamental_data_type" placement="t">
-
 | 年度 | 1年次 | 2年次 | 3年次 | 4年次 |
 | :---: | ---: | ---: | ---: | ---: |
 | 1995 | 85 | 92 | 86 | 88 |
 | 1996 | 83 | 89 | 90 | 102 |
 | 1997 | 88 | 87 | 91 | 112 |
 | 1998 | 144 | 93 | 90 | 115 |
-
 </TableFloat>
-
-<FigureFloat src="assets/sample.pdf" width="3cm" caption="図の例" label="figure:sample" placement="b" />
 
 ## 参考文献
 
 参考文献は `src/references.bib` に BibTeX 形式で記述して，本文から `Cite` 要素を用いて引用する．
 引用された文献のみが，引用順に番号付けされて参考文献に掲載される．
 具体的な論文としての文献参照例として<Cite id="bryant-ieeetc86" />を挙げておく．
+文献の種類は，`article`，`book`，`inproceedings`，`incollection`，`phdthesis`，`mastersthesis`，`misc` に対応している．
 
-minitype の詳しい使い方については，https://typeset.jp を参照のこと．
+## 著者論文リスト
+
+`src/chapters/publications.mdx` を置くと，謝辞の後に著者論文リストが掲載される．
+不要な場合はこのファイルを削除する．
+文献は参考文献と同じファイルに記述し，「`## 学術論文誌`」のような見出しの後に `Publications` 要素で列挙する．
+見出しには番号が振られず，目次にも掲載されない．
+文献は番号なしの箇条書きで掲載される．
+
+## 付録
+
+`99a-`，`99b-`，... で始まるファイルは付録として扱われ，参考文献の後に置かれる．
+詳しくは付録 A を参照のこと．

@@ -42,11 +42,11 @@ const JFM_SCALE = 0.962216;
 const latinScale = em(1 / JFM_SCALE);
 
 /** ASCII の空白・記号類は既定では欧文クラスに含まれないため，個別に欧文フォントを割り当てる． */
-const asciiChars = (font: string) =>
+const asciiChars = (font: string, scale = latinScale) =>
   Object.fromEntries(
     Array.from({ length: 0x7f - 0x20 }, (_, i) => [
       String.fromCharCode(0x20 + i),
-      { font, scale: latinScale },
+      { font, scale },
     ]),
   );
 
@@ -90,17 +90,14 @@ export const italicFont: CompositeFont = {
 };
 
 /**
- * タイプライタ体（\tt：Courier）．
- * サンプルでは `{\tt $\backslash$maketitle}` のように逆斜線を数式で記述しているため，
- * 逆斜線のみ Computer Modern の数式記号（Latin Modern Math）で組む．
+ * 等幅（インラインコード，コードブロック：Noto Sans Mono）．
+ * Noto Sans Mono は Times よりも x ハイトが大きいため，やや縮小して本文となじませる．
  */
+const monoScale = em(0.9 / JFM_SCALE);
 export const ttFont: CompositeFont = {
   default: { font: "HaranoAjiMincho-Regular" },
-  latin: { font: "texgyrecursor-regular", scale: latinScale },
-  chars: {
-    ...asciiChars("texgyrecursor-regular"),
-    "\\": { font: "latinmodern-math", scale: latinScale },
-  },
+  latin: { font: "NotoSansMono-Regular", scale: monoScale },
+  chars: asciiChars("NotoSansMono-Regular", monoScale),
 };
 
 /** 数式記号（逆斜線等）． */

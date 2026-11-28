@@ -45,8 +45,6 @@ export const sectionNumber = (number: number[], appendix: boolean) =>
     ".",
   );
 
-// sie-jp-utf8.sty の \maketitle を再現する．目次・図目次は toc.ts．
-
 // ------
 // 表紙
 // ------

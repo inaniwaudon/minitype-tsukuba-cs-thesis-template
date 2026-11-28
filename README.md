@@ -37,7 +37,8 @@ src/
 │   ├── 99a-example.mdx       付録（99a-，99b-，... で始まるファイル．ファイル名順に連結）
 │   ├── 99b-data.mdx
 │   ├── abstract.mdx          概要
-│   └── acknowledgments.mdx   謝辞
+│   ├── acknowledgments.mdx   謝辞
+│   └── publications.mdx      著者論文リスト
 ├── references.bib        参考文献（BibTeX）
 ├── assets/               図（PDF，PNG，JPEG，SVG）
 └── templates/            テンプレート本体（通常は編集不要）
@@ -45,33 +46,8 @@ src/
 
 ## 執筆方法
 
-### 表紙
-
-`src/info.ts` を編集します．
-題目の途中で改行する場合は `\n` を挿入します（LaTeX の `\\` に相当）．
-
-### 見出し
-
-目次には章，節，小節が掲載されます．
-
-| MDX | LaTeX | 備考 |
-| --- | --- | --- |
-| `# 見出し` | `\chapter`（章） | 「第 1 章」 |
-| `## 見出し` | `\section`（節） | 「1.2」 |
-| `### 見出し` | `\subsection`（小節） | 「1.2.3」 |
-| `#### 見出し` | `\subsubsection`（小小節） | 番号なし |
-
-### 参考文献
-
-`src/references.bib` に BibTeX 形式で記述して，本文から `<Cite />` で引用します．
-引用された文献のみが引用順に番号付けされて，巻末の「参考文献」に掲載されます．
-`article`，`book`，`inproceedings`，`incollection`，`phdthesis`，`mastersthesis`，`misc` に対応しています．
-
-### 付録
-
-`src/chapters/` に `99a-`，`99b-`，... で始まる MDX ファイルを置くと，参考文献の後に付録として組まれます（LaTeX の `\appendix` に相当）．
-本文と同様にファイル名順に連結され，各ファイルの先頭の `#` が付録の章見出しとなります．
-章は「付録 A」，節は「A.1」，図表は「図 A.1」のように番号付けされます．
+表紙，見出し，図表，参考文献，著者論文リスト，付録等の記述方法は，サンプルの第 2 章「形式」（[src/chapters/02-format.mdx](src/chapters/02-format.mdx)）および付録 A（[src/chapters/99a-example.mdx](src/chapters/99a-example.mdx)）に記載しています．
+コンパイルされた文書である `thesis.pdf` もあわせて参照してください．
 
 ## FAQ
 
@@ -80,6 +56,6 @@ src/
     - テキスト：強調，順序付きリスト，順序なしリスト，説明付きリスト，インラインコード，脚注，参考文献
     - 図表等：図（figure），表（table），コードブロック（lstlisting），インライン数式，ブロック数式，図表の相互参照
 - 自由に使えますか？
-  - 自由に使えます．
+  - 自由に使えます．他大学／学部／学科／研究科用に改変していただいても構いません．
 - 不具合が見つかりました．
   - [Issues](https://github.com/inaniwaudon/minitype-tsukuba-cs-thesis-template/issues) かメールアドレス（me(at)yokohama.dev）までご一報願います．
