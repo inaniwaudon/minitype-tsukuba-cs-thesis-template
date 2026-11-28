@@ -5,5 +5,4 @@ font-caches.db*
 
 sample-jp-utf8
 
-# ビルド時に node_modules/@minitype/minitype/fonts から複製される
 fonts/SourceHanSerifJP-Regular.otf

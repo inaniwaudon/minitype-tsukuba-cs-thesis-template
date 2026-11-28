@@ -1,0 +1,203 @@
+import { existsSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type {
+  Block,
+  BlockExtender,
+  InlineOrExtender,
+} from "@minitype/minitype";
+import {
+  Command,
+  evaluateMdxFile,
+  Fn,
+  type InlineChildren,
+} from "@minitype/tsx";
+import { resetCitations } from "./bibliography.js";
+import * as components from "./components.js";
+import { APPENDIX_HEADING_PREFIX, MAIN_START } from "./frontmatter.js";
+import { resetTables } from "./table.js";
+import type { LofEntry, TocEntry } from "./toc.js";
+
+// src 以下の MDX ファイルを評価し，本文のブロックと目次・図目次の情報を返す．
+
+const srcDir = new URL("../", import.meta.url);
+
+/** MDX ファイルで使用できるコンポーネント． */
+const mdxComponents = {
+  Cite: components.Cite,
+  Description: components.Description,
+  FigureFloat: components.FigureFloat,
+  TableFloat: components.TableFloat,
+  ...components.mdTableComponents,
+  // URL は本文と同じ書体で組む（LaTeX で URL をそのまま記述した場合と同様）．
+  // remark-gfm の脚注参照は脚注番号に変換し，脚注からの戻りリンクは除去する．
+  a: ({
+    href,
+    id,
+    children,
+    "data-footnote-ref": footnoteRef,
+    "data-footnote-backref": footnoteBackref,
+  }: {
+    href?: string;
+    id?: string;
+    children?: InlineChildren;
+    "data-footnote-ref"?: unknown;
+    "data-footnote-backref"?: unknown;
+  }) => {
+    if (footnoteBackref !== undefined) {
+      return null;
+    }
+    if (footnoteRef !== undefined && id?.startsWith("user-content-fnref-")) {
+      return Fn({ label: id.slice("user-content-fnref-".length) });
+    }
+    return Command({
+      link: { type: "url", url: href ?? "" },
+      children: children ?? href,
+    });
+  },
+};
+
+type Blocks = (Block | BlockExtender)[];
+type MdxOptions = NonNullable<Parameters<typeof evaluateMdxFile>[1]>;
+
+const evaluate = async (path: string) => {
+  const { blocks } = await evaluateMdxFile(path, {
+    // 独自のラッパー（表のセル等）を返すコンポーネントを含むため，型を変換して渡す
+    components: {
+      ...mdxComponents,
+      code: components.Code,
+    } as unknown as MdxOptions["components"],
+  });
+  return components.flatten(blocks).filter(Boolean) as Blocks;
+};
+
+export type Content = {
+  abstract: Blocks;
+  /** 章ごとのブロック． */
+  chapters: Blocks[];
+  acknowledgments: Blocks;
+  /** 付録の章ごとのブロック． */
+  appendices: Blocks[];
+  /** 本文の目次のエントリ． */
+  toc: TocEntry[];
+  /** 付録の目次のエントリ． */
+  appendixToc: TocEntry[];
+  lof: LofEntry[];
+};
+
+const isHeading = (
+  block: unknown,
+): block is Block & { type: "text"; textType: string } =>
+  typeof block === "object" &&
+  block !== null &&
+  (block as Block).type === "text" &&
+  /^h[1-4]$/.test((block as { textType: string }).textType);
+
+/** 概要・謝辞として扱う，src/chapters 内のファイル名． */
+const ABSTRACT_FILE = "abstract.mdx";
+const ACKNOWLEDGMENTS_FILE = "acknowledgments.mdx";
+/** 付録として扱う，src/chapters 内のファイル名（99a-xxx.mdx，99b-xxx.mdx，...）． */
+const APPENDIX_FILE = /^99[a-z]-/;
+
+/**
+ * MDX ファイルを評価する．
+ * src/chapters 内の abstract.mdx を概要，acknowledgments.mdx を謝辞とし，
+ * それ以外の MDX ファイルをファイル名順に連結したものを本文とする（各ファイルの先頭の見出し（#）が章見出しとなる）．
+ * ただし，99a-，99b-，... で始まる MDX ファイルは，同様にファイル名順に連結して付録とする．
+ */
+export const loadContent = async (): Promise<Content> => {
+  // 開発サーバでの再組版時に，前回の評価で登録された状態が残らないようにする．
+  resetCitations();
+  resetTables();
+  const chapterDir = new URL("chapters/", srcDir);
+  const load = (file: string) =>
+    evaluate(fileURLToPath(new URL(file, chapterDir)));
+  const optional = (file: string) =>
+    existsSync(new URL(file, chapterDir)) ? load(file) : Promise.resolve([]);
+
+  const abstract = await optional(ABSTRACT_FILE);
+
+  const files = readdirSync(chapterDir)
+    .filter(
+      (name) =>
+        name.endsWith(".mdx") &&
+        name !== ABSTRACT_FILE &&
+        name !== ACKNOWLEDGMENTS_FILE,
+    )
+    .sort();
+  const chapters: Blocks[] = [];
+  for (const file of files.filter((name) => !APPENDIX_FILE.test(name))) {
+    chapters.push(await load(file));
+  }
+
+  const acknowledgments = await optional(ACKNOWLEDGMENTS_FILE);
+
+  // 付録は参考文献の後に置くため，引用番号が本文・謝辞の後に振られるよう最後に評価する
+  const appendices: Blocks[] = [];
+  for (const file of files.filter((name) => APPENDIX_FILE.test(name))) {
+    appendices.push(await load(file));
+  }
+
+  // 見出しに ID を振り，目次のエントリを作成する．
+  // 番号は jreport.cls と同様に，章・節・小節に振る（\secnumdepth = 2）．
+  // 付録（\appendix）では章の番号を 1 から振り直す．
+  const lof: LofEntry[] = [];
+  // 図目次で章の区切りを判定するための，本文と付録を通した章の連番
+  let chapterSequence = 0;
+  const collect = (blocks: Blocks, toc: TocEntry[], appendix: boolean) => {
+    const counter = [0, 0, 0];
+    for (const block of blocks) {
+      if (isHeading(block)) {
+        const level = Number(block.textType.slice(1));
+        const text = block as unknown as {
+          lines: InlineOrExtender[][];
+          id?: string;
+        };
+        if (level <= 3) {
+          counter[level - 1]++;
+          counter.fill(0, level);
+        }
+        if (level === 1) {
+          chapterSequence++;
+        }
+        const number = level <= 3 ? counter.slice(0, level) : undefined;
+        // 本文の最初の章見出しは，本文のページ番号の基準とする
+        text.id ??= appendix
+          ? `${APPENDIX_HEADING_PREFIX}${counter.join("-")}-${toc.length}`
+          : toc.length === 0
+            ? MAIN_START
+            : `heading-${counter.join("-")}-${toc.length}`;
+        if (level <= 3) {
+          toc.push({
+            level: level as 1 | 2 | 3,
+            id: text.id,
+            number,
+            appendix,
+            inlines: text.lines.flat(),
+          });
+        }
+      }
+      const info = components.floatInfo(block);
+      if (info?.kind === "figure") {
+        lof.push({
+          label: info.label,
+          chapter: chapterSequence,
+          inlines: info.caption,
+        });
+      }
+    }
+  };
+  const toc: TocEntry[] = [];
+  const appendixToc: TocEntry[] = [];
+  collect(chapters.flat(), toc, false);
+  collect(appendices.flat(), appendixToc, true);
+
+  return {
+    abstract,
+    chapters,
+    acknowledgments,
+    appendices,
+    toc,
+    appendixToc,
+    lof,
+  };
+};
