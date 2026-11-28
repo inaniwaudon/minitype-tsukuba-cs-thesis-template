@@ -11,8 +11,7 @@ import {
   em,
   footnoteTransformer,
   type Group,
-  type InlineOrExtender,
-  kern,
+  hbox,
   type MiniTypeOptions,
   minitype,
   newpage,
@@ -33,14 +32,7 @@ import {
   sectionNumber,
   unnumberedChapter,
 } from "./frontmatter.js";
-import {
-  documentStyle,
-  isAscii,
-  latinSize,
-  sizes,
-  tpt,
-  xkanjiskip,
-} from "./style.js";
+import { documentStyle, sizes } from "./style.js";
 import { resolveTableWidths } from "./table.js";
 import { listOfFigures, tableOfContents } from "./toc.js";
 
@@ -62,21 +54,6 @@ if (!existsSync(fallbackFont)) {
   );
 }
 
-/**
- * 見出し番号の後に，指定した幅のアキを kern で挿入する．
- * kern の単位は直後の文字の大きさであるため，見出しの先頭の文字が欧文の場合は欧文の大きさで換算する．
- */
-const insertSpaceAfter = (
-  line: InlineOrExtender[],
-  index: number,
-  width: number,
-  size: number,
-) => {
-  const next = line[index];
-  const latin = typeof next === "string" && isAscii(next);
-  line.splice(index, 0, kern(width / (latin ? latinSize(size) : size)));
-};
-
 const options: MiniTypeOptions = {
   fontDir: path.join(root, "fonts"),
   disableDefaultTransformers: true,
@@ -97,35 +74,25 @@ const options: MiniTypeOptions = {
       const index = label.index;
       const appendix = current.id?.startsWith(APPENDIX_HEADING_PREFIX) ?? false;
       switch (current.textType) {
-        case "h1": {
-          // 「第 n 章」（付録では「付録 A」）の後に 1zw を空ける．和欧文間は文字の大きさによらず \xkanjiskip を空ける
-          const zw = sizes.huge.size;
-          const number = appendix
-            ? [
-                "付録",
-                kern(xkanjiskip / latinSize(zw)),
-                appendixLetter(index[0]),
-              ]
-            : [
-                "第",
-                kern(xkanjiskip / latinSize(zw)),
-                String(index[0]),
-                kern(xkanjiskip / zw),
-                "章",
-              ];
-          current.lines[0].unshift(...number);
-          insertSpaceAfter(current.lines[0], number.length, zw, zw);
+        case "h1":
+          // 「第 n 章」（付録では「付録 A」）の後に 1zw を空ける．和欧文間のアキは minitype の既定に任せる
+          current.lines[0].unshift(
+            ...(appendix
+              ? ["付録", appendixLetter(index[0])]
+              : ["第", String(index[0]), "章"]),
+            hbox(em(1), []),
+          );
+          break;
+        case "h2":
+        case "h3": {
+          // 番号の後に \quad（1em）を空ける
+          const depth = current.textType === "h2" ? 2 : 3;
+          current.lines[0].unshift(
+            sectionNumber(index.slice(0, depth), appendix),
+            hbox(em(1), []),
+          );
           break;
         }
-        case "h2":
-          // 番号の後に \quad（1em）を空ける
-          current.lines[0].unshift(sectionNumber(index.slice(0, 2), appendix));
-          insertSpaceAfter(current.lines[0], 1, tpt(14.4), sizes.Large.size);
-          break;
-        case "h3":
-          current.lines[0].unshift(sectionNumber(index.slice(0, 3), appendix));
-          insertSpaceAfter(current.lines[0], 1, tpt(12), sizes.large.size);
-          break;
       }
     }) satisfies BlockTransformer,
     // 脚注番号（\@makefntext：番号を 1.8em の幅で右揃え）

@@ -10,7 +10,6 @@ import {
   hbox,
   type InlineOrExtender,
   image,
-  kern,
   p,
   physical,
   ratio,
@@ -23,9 +22,7 @@ import {
   Cvs,
   captionStyle,
   gapBetween,
-  isAscii,
   labelSep,
-  latinSize,
   leftMargins,
   mathSymbolFont,
   pageBottom,
@@ -250,17 +247,6 @@ const srcDir = fileURLToPath(new URL("../", import.meta.url));
 const resolveSrc = (src: string) =>
   path.isAbsolute(src) ? src : path.join(srcDir, src);
 
-/** 本文の欧文の大きさ（mm）． */
-const bodyLatinSize = latinSize(sizes.normalsize.size);
-
-/** キャプションの先頭の文字の大きさ（kern の単位）． */
-const captionFirstSize = (caption: InlineChildren) => {
-  const first = toInlines(caption)[0];
-  return typeof first === "string" && isAscii(first)
-    ? bodyLatinSize
-    : sizes.normalsize.size;
-};
-
 /** キャプション（「図 2.1: 図の例」）．LaTeX の \@makecaption に相当する． */
 const captionBlock = (
   kind: "図" | "表",
@@ -272,12 +258,10 @@ const captionBlock = (
     textType: "caption",
     lines: [
       [
+        // 「図」と番号の間は和欧文間のアキ（minitype の既定）とする
         kind,
-        // 「図~2.1: 」．欧文の空白（ピリオド・コロンの後は広い）を kern で空ける
-        kern(tpt(2.73749) / bodyLatinSize),
         ref(label),
-        ":",
-        kern(tpt(3.39447) / captionFirstSize(caption)),
+        ": ",
         ...toInlines(caption),
       ],
     ],

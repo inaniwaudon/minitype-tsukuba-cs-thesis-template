@@ -50,12 +50,6 @@ const asciiChars = (font: string) =>
     ]),
   );
 
-/** ASCII の印字可能文字（欧文フォントで組む文字）かどうか． */
-export const isAscii = (char: string) => /^[\x21-\x7e]/.test(char);
-
-/** 和文の全角幅 size（mm）に対応する欧文の大きさ（mm）． */
-export const latinSize = (size: number) => size / JFM_SCALE;
-
 /** 欧文の記号のうち，ASCII 以外のもの（引用符，ダッシュ，チルダアクセント等）． */
 const latinSymbols = (font: string) =>
   Object.fromEntries(
@@ -137,9 +131,6 @@ export const sizes = {
  * ベースラインの位置を基準とした指定を minitype の行の上端に変換するために用いる．
  */
 export const ascent = (size: number) => 0.88 * size;
-
-/** pLaTeX の \xkanjiskip（和欧文間のアキ）．文字の大きさによらず一定である． */
-export const xkanjiskip = tpt(2.40553);
 
 // ------
 // 版面

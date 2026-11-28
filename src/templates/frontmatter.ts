@@ -1,6 +1,7 @@
 import {
   type Block,
   type BlockExtender,
+  em,
   type Flow,
   fbr,
   hbox,
@@ -22,7 +23,6 @@ import {
   nombreBaseline,
   pageTop,
   paragraphStyle,
-  parindent,
   sizes,
   textLeft,
   textWidth,
@@ -83,10 +83,7 @@ const centered = (
   ...extra,
 });
 
-/**
- * 表紙．
- * minipage（幅 6in）は段落の字下げ（1zw）だけ右にずれて配置されるため，その位置で中央揃えとする．
- */
+/** 表紙．版面の幅で中央揃えとする． */
 export const cover = (): Flow => {
   const { Large, LARGE, huge } = sizes;
   // 題目は \baselineskip 1.5em で組む
@@ -136,29 +133,18 @@ export const cover = (): Flow => {
   previous = titleMetrics;
   line(coverBaselines.author, huge, [thesis.author]);
   line(coverBaselines.degree, huge, [thesis.degree]);
-  // sie-jp-utf8.sty では，以下の行の末尾に空白（ソースの改行等）が残るため，
-  // その幅だけ行の中央がずれる．末尾の空白の幅を hbox で再現する．
-  const space = (size: number) => tpt(0.25 * size);
-  line(coverBaselines.program, LARGE, [
-    `（${thesis.program}学位プログラム）`,
-    hbox(space(17.28) + space(10.95), []),
-  ]);
-  // 「指導教員 ~ 」は欧文の空白 3 つ分を空ける
+  line(coverBaselines.program, LARGE, [`（${thesis.program}学位プログラム）`]);
   line(coverBaselines.advisor, LARGE, [
     "指導教員",
-    hbox(3 * space(17.28), []),
+    hbox(em(1), []),
     thesis.advisor,
-    hbox(space(10.95), []),
   ]);
-  line(coverBaselines.date, LARGE, [
-    thesis.yearAndMonth,
-    hbox(space(10.95), []),
-  ]);
+  line(coverBaselines.date, LARGE, [thesis.yearAndMonth]);
 
   return {
     type: "flow",
     position: "page",
-    inlineOffset: textLeft + parindent,
+    inlineOffset: textLeft,
     blockOffset: baseline - ascent(Large.size),
     inlineSize: textWidth,
     page: (pageIndex) => pageIndex === 0,
