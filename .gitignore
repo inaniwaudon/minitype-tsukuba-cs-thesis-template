@@ -1,0 +1,9 @@
+node_modules/
+font-caches.db*
+*.pdf
+!src/assets/**/*.pdf
+
+sample-jp-utf8
+
+# ビルド時に node_modules/@minitype/minitype/fonts から複製される
+fonts/SourceHanSerifJP-Regular.otf
