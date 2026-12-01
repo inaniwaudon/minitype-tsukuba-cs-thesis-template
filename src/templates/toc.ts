@@ -44,7 +44,7 @@ export type LofEntry = {
 };
 
 /**
- * \@pnumwidth（1.55em）．
+ * ページ番号の幅（1.55em）．
  */
 const pnumWidth = 1.55 * fontSizes.base.size;
 /**
@@ -69,7 +69,7 @@ const entryStyle = (font: typeof minchoFont): Partial<TextStyle> => {
 };
 
 /**
- * \@dottedtocline{level}{indent}{numwidth} に相当するエントリを生成する．
+ * 字下げ，番号の幅を指定して，ページ番号までリーダで結んだエントリを生成する．
  */
 const dottedLine = (
   indent: number,
@@ -115,14 +115,14 @@ const relativePageref = (target: string, startId: string): InlineExtender => {
 };
 
 /**
- * 目次（\tableofcontents）を生成する．
+ * 目次を生成する．
  */
 export const tableOfContents = (entries: TocEntry[]): Block[] => {
   const blocks: Block[] = [...unnumberedChapter("目 次", "toc")];
   entries.forEach((entry, i) => {
     const previous = blocks.at(-1);
     if (entry.level === 1) {
-      // \addvspace{1.0em}
+      // 章の前に 1em の空きを入れる
       blocks.push(vspace(i === 0 ? chapterAfter : fontSizes.base.size));
       blocks.push(
         p(
@@ -175,7 +175,7 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
 };
 
 /**
- * 図目次・表目次の共通部分（\@starttoc{lof}，\@starttoc{lot}）を生成する．
+ * 図目次・表目次の共通部分を生成する．
  */
 const listOfFloats = (
   title: string,
@@ -187,7 +187,7 @@ const listOfFloats = (
     if (i === 0) {
       blocks.push(vspace(chapterAfter));
     } else if (entry.chapter !== entries[i - 1].chapter) {
-      // 章ごとに \addvspace{10pt}
+      // 章が変わるごとに 10pt の空きを入れる
       blocks.push(vspace(3.51));
     }
     blocks.push(
@@ -204,14 +204,14 @@ const listOfFloats = (
 };
 
 /**
- * 図目次（\listoffigures）を生成する．
+ * 図目次を生成する．
  */
 export const listOfFigures = (entries: LofEntry[]): Block[] => {
   return listOfFloats("図 目 次", "lof", entries);
 };
 
 /**
- * 表目次（\listoftables）を生成する．
+ * 表目次を生成する．
  */
 export const listOfTables = (entries: LofEntry[]): Block[] => {
   return listOfFloats("表 目 次", "lot", entries);

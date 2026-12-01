@@ -1,18 +1,12 @@
 import {
   type Block,
   type BlockExtender,
-  em,
   type Flow,
-  fbr,
-  hbox,
-  type InlineOrExtender,
   type LabelMap,
   p,
-  pt,
   type TextStyle,
   vspace,
 } from "@minitype/minitype";
-import { thesis } from "../info.js";
 import { fontSizes, gothicFont } from "./styles/font.js";
 import {
   chapterTop,
@@ -36,7 +30,7 @@ export const MAIN_START = "main-start";
 export const APPENDIX_HEADING_PREFIX = "appendix-heading-";
 
 /**
- * 付録の章番号（\Alph：1 → A，2 → B，...）を返す．
+ * 付録の章番号（1 → A，2 → B，...）を返す．
  */
 export const appendixLetter = (chapter: number) => {
   return String.fromCharCode(64 + chapter);
@@ -52,37 +46,10 @@ export const sectionNumber = (number: number[], appendix: boolean) => {
   ].join(".");
 };
 
-// ------
-// 表紙
-// ------
-
-/**
- * 表紙の各行の位置（実測値）．
- * header はページの上端から 1 行目の上端まで，それ以外は前の行の下端から次の行の上端までの空き．
- */
-const coverSpaces = {
-  /** 「筑波大学大学院博士課程」． */
-  header: 51.4,
-  /** 見出し 3 行の間（\vspace{5mm} を含む）． */
-  headerGap: 3.1,
-  /** 見出しから題目まで． */
-  title: 25.7,
-  /** 題目の最終行から著者名まで． */
-  author: 46.1,
-  /** 著者名から学位まで． */
-  degree: 2.2,
-  /** 学位から学位プログラム名まで． */
-  program: 2.3,
-  /** 学位プログラム名から指導教員まで． */
-  advisor: 7.1,
-  /** 指導教員から年月まで． */
-  date: 7.1,
-};
-
 /**
  * 中央揃えの段落のスタイルを返す．
  */
-const centered = (
+export const centered = (
   metrics: { size: number; lineHeight: number },
   extra?: Partial<TextStyle>,
 ): Partial<TextStyle> => {
@@ -93,53 +60,6 @@ const centered = (
     firstIndent: 0,
     align: "center",
     ...extra,
-  };
-};
-
-/**
- * 表紙を生成する．版面の幅で中央揃えとする．
- */
-export const cover = (): Flow => {
-  const { xl, xxl, xxxl } = fontSizes;
-  // 題目は \baselineskip 1.5em で組む
-  const titleMetrics = { size: xxxl.size, lineHeight: pt(1.5 * 20.74) };
-  const titleLines = thesis.title.split("\n");
-
-  const blocks: Block[] = [];
-  /**
-   * 直前の行から space だけ空けて行を置く．
-   */
-  const line = (
-    space: number,
-    metrics: { size: number; lineHeight: number },
-    inlines: InlineOrExtender[],
-  ) => {
-    if (blocks.length > 0) {
-      blocks.push(vspace(space));
-    }
-    blocks.push(p([inlines], centered(metrics)));
-  };
-
-  line(0, xl, ["筑波大学大学院博士課程"]);
-  line(coverSpaces.headerGap, xl, ["理工情報生命学術院"]);
-  line(coverSpaces.headerGap, xl, ["システム情報工学研究群修士論文"]);
-  line(coverSpaces.title, titleMetrics, [
-    ...titleLines.flatMap((text, i) => (i === 0 ? [text] : [fbr(), text])),
-  ]);
-  line(coverSpaces.author, xxxl, [thesis.author]);
-  line(coverSpaces.degree, xxxl, [thesis.degree]);
-  line(coverSpaces.program, xxl, [`（${thesis.program}学位プログラム）`]);
-  line(coverSpaces.advisor, xxl, ["指導教員", hbox(em(1), []), thesis.advisor]);
-  line(coverSpaces.date, xxl, [thesis.yearAndMonth]);
-
-  return {
-    type: "flow",
-    position: "page",
-    inlineOffset: horizontalPadding,
-    blockOffset: coverSpaces.header,
-    inlineSize: textWidth,
-    page: (pageIndex) => pageIndex === 0,
-    blocks,
   };
 };
 
@@ -155,8 +75,7 @@ const ABSTRACT_SAMPLE_LINES = 6;
 
 /**
  * 概要のページを生成する．
- * LaTeX では上下の \vspace{0pt plus 1fil} により上下中央に配置されるため，
- * 概要の行数に応じて，行数の差の半分だけ開始位置をずらす．
+ * 概要は上下中央に配置するため，概要の行数に応じて，行数の差の半分だけ開始位置をずらす．
  * @param lineCount 概要の本文の行数（前回の組版結果から求める）．
  */
 export const abstractPage = (
@@ -174,7 +93,7 @@ export const abstractPage = (
       ...p([["概要"]], centered(fontSizes.base, { font: gothicFont })),
       id: "abstract-heading",
     },
-    // \vspace{5mm} の後に本文が続く
+    // 5mm 空けて本文が続く
     vspace(5),
     {
       type: "box",
@@ -215,7 +134,7 @@ export const chapterSpace = () => {
 };
 
 /**
- * 章見出しと同じ体裁の見出し（\chapter*）を生成する．
+ * 章見出しと同じ体裁の番号なし見出しを生成する．
  */
 export const unnumberedChapter = (title: string, id: string): Block[] => {
   return [
@@ -236,7 +155,7 @@ export const unnumberedChapter = (title: string, id: string): Block[] => {
 // ------
 
 /**
- * ページ下端中央のノンブル（\pagestyle{plain}）を生成する．
+ * ページ下端中央のノンブルを生成する．
  * @param style arabic（1, 2, 3）または roman（i, ii, iii）．
  */
 export const nombre = (style: "arabic" | "roman", startId: string): Flow => {

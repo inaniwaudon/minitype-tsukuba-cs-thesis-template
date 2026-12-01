@@ -21,12 +21,12 @@ import { thesis } from "../info.js";
 import { bibliography } from "./bibliography.js";
 import { floatInfo } from "./components.js";
 import { type Content, loadContent } from "./content.js";
+import { cover } from "./cover.js";
 import {
   APPENDIX_HEADING_PREFIX,
   abstractPage,
   appendixLetter,
   chapterSpace,
-  cover,
   MAIN_START,
   nombre,
   sectionNumber,
@@ -59,7 +59,7 @@ const options: MiniTypeOptions = {
   fontDir: path.join(root, "fonts"),
   disableDefaultTransformers: true,
   blockTransformers: [
-    // 見出し番号（jreport.cls の \@makechapterhead，\@seccntformat に相当）
+    // 見出し番号
     (({ labels, location: { current } }) => {
       if (
         current.type !== "text" ||
@@ -86,7 +86,7 @@ const options: MiniTypeOptions = {
           break;
         case "h2":
         case "h3": {
-          // 番号の後に \quad（1em）を空ける
+          // 番号の後に 1em を空ける
           const depth = current.textType === "h2" ? 2 : 3;
           current.lines[0].unshift(
             sectionNumber(index.slice(0, depth), appendix),
@@ -96,7 +96,7 @@ const options: MiniTypeOptions = {
         }
       }
     }) satisfies BlockTransformer,
-    // 脚注番号（\@makefntext：番号を 1.8em の幅で右揃え）
+    // 脚注番号（番号を 1.8em の幅で右揃え）
     footnoteTransformer({ scale: em(0.7), blockOffset: em(0.35) }),
   ],
   metadata: {
@@ -254,6 +254,7 @@ const build = async (adjustment: Adjustment) => {
         clearpage(),
       ],
     },
+
     // 目次・図目次・表目次（i, ii, ...）
     {
       body: [
@@ -266,6 +267,7 @@ const build = async (adjustment: Adjustment) => {
         clearpage(),
       ],
     },
+
     // 本文（1, 2, ...）
     {
       labelOptions: { counterResetAt: 1 },
@@ -279,7 +281,8 @@ const build = async (adjustment: Adjustment) => {
       ],
     },
   ];
-  // 付録（\appendix．章の番号を 1 から振り直し，「付録 A」「A.1」「図 A.1」とする）
+
+  // 付録（「付録 A」「A.1」「図 A.1」とする）
   if (appendices.length > 0) {
     groups.at(-1)?.body.push(clearpage());
     groups.push({
@@ -301,9 +304,9 @@ const build = async (adjustment: Adjustment) => {
 };
 
 /**
- * 組版結果を調べ，LaTeX と異なる配置となった箇所の調整情報を返す．
+ * 組版結果を調べ，配置の調整が必要な箇所の情報を返す．
  * - 概要の行数（上下中央に配置するため）
- * - 章の最初のページに置かれた上端フロート（jreport.cls では章の最初のページには上端フロートを置かない）
+ * - 章の最初のページに置かれた上端フロート（章の最初のページには上端フロートを置かない）
  */
 const inspect = (
   layout: BlockLabel[],
@@ -329,7 +332,7 @@ const inspect = (
     const chapterPage = headingId?.id ? pageOf(headingId.id) : null;
 
     // 直前の本文のブロックより後のページに送られたフロート（種類ごと）．
-    // minitype はすべてのフロートの順序を保つが，LaTeX では種類（図・表）ごとに順序を保つため，
+    // minitype はすべてのフロートの順序を保つが，順序は種類（図・表）ごとに保てばよいため，
     // 送られたフロートより後にある別の種類のフロートは，送られたフロートの前に移動する．
     const deferred = new Map<string, string>();
     let lastBodyPage: number | null = null;

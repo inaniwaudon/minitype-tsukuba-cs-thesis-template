@@ -45,7 +45,7 @@ export const gaps: Gap[] = [
   ["h2", "h3", sectionBefore],
   ["h3", "h4", sectionBefore],
 
-  // フロートと本文の間（\textfloatsep 20pt minus 4pt）
+  // フロートと本文の間
   ["table-t", "fallback", 7.0 + leading],
   ["figure-t", "fallback", 7.0],
   ...["figure-b", "table-b"].map(
@@ -53,7 +53,7 @@ export const gaps: Gap[] = [
   ),
   ...floatGaps,
 
-  // 本文中の図表（前後に \intextsep 12pt）
+  // 本文中の図表
   ...["figure-h", "table-h"].map(
     (type): Gap => ["fallback", type, 4.22 - leading],
   ),

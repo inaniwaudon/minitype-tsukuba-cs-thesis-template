@@ -34,7 +34,7 @@ const mdxComponents = {
   ...components.mdTableComponents,
   // 区切り線（---- 等）は改ページとする
   hr: newpage,
-  // URL は本文と同じ書体で組む（LaTeX で URL をそのまま記述した場合と同様）．
+  // URL は本文と同じ書体で組む．
   // remark-gfm の脚注参照は脚注番号に変換し，脚注からの戻りリンクは除去する．
   a: ({
     href,
@@ -172,8 +172,8 @@ export const loadContent = async (): Promise<Content> => {
   }
 
   // 見出しに ID を振り，目次のエントリを作成する．
-  // 番号は jreport.cls と同様に，章・節・小節に振る（\secnumdepth = 2）．
-  // 付録（\appendix）では章の番号を 1 から振り直す．
+  // 番号は章・節・小節に振る．
+  // 付録では章の番号を 1 から振り直す．
   const lof: LofEntry[] = [];
   const lot: LofEntry[] = [];
   // 図目次・表目次で章の区切りを判定するための，本文と付録を通した章の連番

@@ -157,7 +157,7 @@ const enumLabel = (level: number, index: number) => {
 
 /**
  * リストの項目のスタイルを返す．
- * LaTeX と同様に，ラベルを \leftmargin − \labelsep の位置で右揃えとする．
+ * ラベルを字下げ位置からラベルとの間隔を引いた位置で右揃えとする．
  */
 const listStyle = (
   level: number,

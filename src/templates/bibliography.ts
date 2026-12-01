@@ -15,9 +15,9 @@ import {
 } from "@minitype/minitype";
 import { publications } from "../info.js";
 import { fontSizes, italicFont } from "./styles/font.js";
-import { black, labelSep, paragraphStyle } from "./styles/index.js";
+import { black, labelSep, lineWidth, paragraphStyle } from "./styles/index.js";
 
-// 参考文献を src/references.bib から読み込み，引用順に番号を振る（junsrt.bst 相当）．
+// 参考文献を src/references.bib から読み込み，引用順に番号を振る．
 // BibTeX の解析は minitype の parseBibtex（citation-js）に任せ，整形のみを本モジュールで行う．
 
 /**
@@ -37,10 +37,14 @@ const isKanji = (text: string) => {
 /**
  * 著者論文リストで自分の名前に引く下線．
  */
-const authorUnderline = { width: 0.15, color: black, offset: 0.5 };
+const authorUnderline = {
+  width: lineWidth,
+  color: black,
+  offset: 0.5,
+};
 
 /**
- * 著者名を列挙する（jplain.bst の format.names に相当）．
+ * 著者名を列挙する．
  * underlineNames に含まれる名前には下線を引く．
  */
 const formatNames = (
@@ -78,7 +82,7 @@ const formatNames = (
 };
 
 /**
- * 和文を含まない場合のみイタリック体とする（jplain.bst の emphasize に相当）．
+ * 和文を含まない場合のみイタリック体とする．
  */
 const emphasize = (text: string): InlineOrExtender[] => {
   if (!text) {
@@ -185,7 +189,7 @@ const formatEntry = (
       const inlines = block.flatMap((item, j) =>
         j === 0 ? item : [kanji ? "，" : ", ", ...item],
       );
-      // 末尾にピリオドがなければ追加する（BibTeX の add.period$ に相当）
+      // 末尾にピリオドがなければ追加する
       const last = inlines.at(-1);
       const period =
         typeof last === "string" && /[.!?．。！？]$/.test(last)
@@ -230,7 +234,7 @@ const bibId = (key: string) => {
 };
 
 /**
- * 文献を引用する（LaTeX の \cite に相当）．
+ * 文献を引用する．
  * 番号は本文中での初出順に振られる．複数のキーを指定した場合は [1, 2] の形式で表記する．
  */
 export const cite = (...keys: string[]): InlineExtender => {
@@ -273,8 +277,8 @@ const BRACKET_WIDTH = 0.333;
 const DIGIT_WIDTH = 0.5;
 
 /**
- * 参考文献リスト（LaTeX の thebibliography 環境に相当）を生成する．
- * 番号は \labelwidth の幅で右揃えとし，\labelsep（0.5em）を空けて本文を続ける．
+ * 参考文献リストを生成する．
+ * 番号は最大桁数に応じた幅で右揃えとし，0.5em を空けて本文を続ける．
  */
 export const bibliography = (): Block[] => {
   const digits = String(Math.max(store.cited.length, 1)).length;
@@ -291,7 +295,7 @@ export const bibliography = (): Block[] => {
       ],
       {
         ...paragraphStyle,
-        // 番号は 1 行目の左端（\leftmargin の外側）に置く
+        // 番号は 1 行目の左端（字下げの外側）に置く
         firstIndent: -(labelWidth + labelSep),
         indent: labelWidth + labelSep,
       },
@@ -302,7 +306,7 @@ export const bibliography = (): Block[] => {
     box(items, {
       splitable: true,
       trimTrailingLeading: false,
-      // 項目の間に \itemsep（4.5pt）+ \parsep（4.5pt）を空ける
+      // 項目の間に 9pt を空ける
       gaps: [["paragraph", "paragraph", 3.15]],
     }),
   ];

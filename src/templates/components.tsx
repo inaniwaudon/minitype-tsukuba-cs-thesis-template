@@ -79,7 +79,7 @@ export const toInlines = (children: unknown): InlineOrExtender[] => {
 // ------
 
 /**
- * 文献を引用する（LaTeX の \cite に相当）．
+ * 文献を引用する．
  * 複数の文献はカンマ区切りで指定する（例：`<Cite id="a,b" />`）．
  */
 export const Cite = ({ id }: { id: string }) => {
@@ -171,10 +171,10 @@ const isDescWrapper = <T,>(value: unknown, type: string): value is T => {
 };
 
 /**
- * 説明リスト（LaTeX の description 環境に相当）を生成する．
+ * 説明リストを生成する．
  * 子要素には標準の `<Dt>`（見出し）と `<Dd>`（本文）を交互に並べる．
- * jreport と同様に，見出しを太字（ゴシック体）で行頭に置き，\labelsep を空けて本文を続ける．
- * 2 行目以降は \leftmargin だけ字下げし，項目内の \parskip はサンプルと同様に 1pt とする．
+ * 見出しを太字（ゴシック体）で行頭に置き，ラベルとの間隔を空けて本文を続ける．
+ * 2 行目以降は字下げし，項目内の段落間隔はサンプルと同様に 1pt とする．
  */
 export const Description = ({ children }: { children?: unknown }) => {
   const items: { term: InlineOrExtender[]; body: InlineOrExtender[] }[] = [];
@@ -264,7 +264,7 @@ const resolveSrc = (src: string) => {
 };
 
 /**
- * キャプション（「図 2.1: 図の例」）を生成する．LaTeX の \@makecaption に相当する．
+ * キャプション（「図 2.1: 図の例」）を生成する．
  */
 const captionBlock = (
   kind: "図" | "表",
@@ -309,7 +309,7 @@ export const floatInfo = (block: unknown) => {
 };
 
 /**
- * フロートのボックスのスタイルを返す．LaTeX のフロートの寸法（\abovecaptionskip 10pt 等）を再現する．
+ * フロートのボックスのスタイルを返す．
  * 一部の値は sample-jp-utf8 の組版結果からの実測値である．
  */
 const floatBoxStyle = (meta: FloatMeta) => {
@@ -318,10 +318,10 @@ const floatBoxStyle = (meta: FloatMeta) => {
     splitable: false,
     trimTrailingLeading: false,
     gapRole: `${meta.kind}-${meta.placement}`,
-    // 上端：表はキャプションの前に \abovecaptionskip
+    // 上端：表はキャプションの前に 10pt の空きを入れる
     padding: physical(captionFirst ? 3.51 : 0, 0, 0, 0),
     gaps: [
-      // 図の下端からキャプションの上端まで（\abovecaptionskip を含む．実測値）
+      // 図の下端からキャプションの上端まで（実測値）
       ["image", "caption", 6.76],
       // キャプションの行から表の罫線まで
       ["caption", "table", -0.18],
@@ -346,7 +346,7 @@ const wrapFloat = (
 };
 
 /**
- * 図（LaTeX の figure 環境＋\includegraphics＋\caption に相当）を生成する．
+ * 図を生成する．
  * 画像は中央に配置し，キャプションを下に置く．
  */
 export const FigureFloat = ({
@@ -376,7 +376,7 @@ export const FigureFloat = ({
 };
 
 /**
- * 表（LaTeX の table 環境＋\caption＋tabular に相当）を生成する．
+ * 表を生成する．
  * 子要素には Markdown の表を記述する．キャプションは表の上に置く．
  * 縦罫線は既定では引かず，`verticalRules` を指定した場合のみ引く．
  * 表の幅は既定では内容の自然幅とし，`width` を指定した場合はその幅に列幅を調整する．

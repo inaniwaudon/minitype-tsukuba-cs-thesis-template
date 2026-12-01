@@ -19,8 +19,8 @@ import {
   paragraphStyle,
 } from "./styles/index.js";
 
-// LaTeX の tabular 環境（c r ... または | c | r | ... | と \hline）を再現する．
-// tabular の列幅は内容の自然幅で決まるため，組版前に minitype で各セルの幅を計測する．
+// 表を生成する．
+// 列幅は内容の自然幅で決まるため，組版前に minitype で各セルの幅を計測する．
 
 export type MdTableCell = {
   readonly _type: "mdCell";
@@ -36,7 +36,7 @@ export type MdTable = {
 const tabcolsep = 2.11;
 
 /**
- * 行の高さは \arraystretch × \baselineskip とする．
+ * 行の高さは行送りの倍率 × 行送りとする．
  * 字面が行の中央に来るよう，行間の半分をセルの上のパディングとして与える．
  */
 const cellPaddingTop = leading / 2;
@@ -55,7 +55,7 @@ const cellTextStyle: Partial<TextStyle> = {
 const noBorder = { color: black, styles: [] } as unknown as Border;
 
 /**
- * 行の上端に罫線（\hline）を引くかどうかを判定する．
+ * 行の上端に罫線を引くかどうかを判定する．
  * 表の上端，見出し行の下，表の下端に引く．
  */
 const hasRule = (row: number, count = Number.POSITIVE_INFINITY) => {
@@ -97,7 +97,7 @@ export const createTable = (
   const style: Partial<TableStyle> = {
     align: "center",
     columnWidths: Array.from({ length: columnCount }, () => 10),
-    // \hline は罫線の太さだけ行の間隔を広げるため，罫線に接する行のパディングに罫線の太さの半分を加える
+    // 横罫線は罫線の太さだけ行の間隔を広げるため，罫線に接する行のパディングに罫線の太さの半分を加える
     cellPadding: (row) =>
       physical(
         cellPaddingTop + (hasRule(row) ? lineWidth / 2 : 0),
@@ -149,7 +149,7 @@ const MEASURE_PITCH = 10;
 
 /**
  * 自然幅の列幅を，表全体の幅が `width` になるように調整する．
- * 広げる場合は余りを各列に等分し（LaTeX の tabular* と \extracolsep{\fill} に相当），
+ * 広げる場合は余りを各列に等分し，
  * 狭める場合は各列の内容の幅を自然幅に比例して縮める（セル内の文字列は折り返される）．
  */
 const fitColumnWidths = (natural: number[], width: number) => {
@@ -167,7 +167,7 @@ const fitColumnWidths = (natural: number[], width: number) => {
 };
 
 /**
- * 登録された表の各セルの自然幅を計測し，列幅（自然幅の最大値 + 2\tabcolsep）を設定する．
+ * 登録された表の各セルの自然幅を計測し，列幅（自然幅の最大値 + 列の左右の余白）を設定する．
  * 表の幅が指定されている場合は，{@link fitColumnWidths} で列幅を調整する．
  */
 export const resolveTableWidths = async (
