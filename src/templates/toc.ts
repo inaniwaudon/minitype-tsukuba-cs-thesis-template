@@ -154,10 +154,11 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
       if (previous?.type === "text" && previous.textType === "h1") {
         blocks.push(vspace(chapterAfter));
       }
+      // 節の見出しは章の見出し（4zw）に，小節の番号は節の見出しに揃える
       const [indent, numWidth] =
         entry.level === 2
-          ? [1.5 * fontSizes.base.size, 2.3 * fontSizes.base.size]
-          : [3.8 * fontSizes.base.size, 3.2 * fontSizes.base.size];
+          ? [1.5 * fontSizes.base.size, 2.5 * fontSizes.base.size]
+          : [4 * fontSizes.base.size, 3.2 * fontSizes.base.size];
       blocks.push(
         dottedLine(
           indent,

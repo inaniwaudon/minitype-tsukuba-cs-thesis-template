@@ -5,7 +5,17 @@ export default defineConfig({
   plugins: [
     minitype({
       entry: "src/templates/index.ts",
-      watchExtensions: ["mdx", "bib", "pdf", "png", "jpg", "ts", "tsx"],
+      watchExtensions: [
+        "mdx",
+        "bib",
+        "pdf",
+        "png",
+        "jpg",
+        "jpeg",
+        "svg",
+        "ts",
+        "tsx",
+      ],
     }),
   ],
 });

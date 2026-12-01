@@ -9,7 +9,7 @@
 git clone して，clone したディレクトリを開きます．
 
 ```bash
-git@github.com:inaniwaudon/minitype-tsukuba-cs-thesis-template.git
+git clone git@github.com:inaniwaudon/minitype-tsukuba-cs-thesis-template.git
 cd minitype-tsukuba-cs-thesis-template
 ```
 

@@ -240,15 +240,15 @@ export const Description = ({ children }: { children?: unknown }) => {
 export type Placement = "t" | "b" | "h";
 
 /**
- * 長さの指定（例：`3cm`，`30mm`，`0.5`（版面幅に対する比率），`50%`）を mm に変換する．
+ * 長さの指定（例：`3cm`，`30mm`，`50%`（版面幅に対する百分率））を mm に変換する．
+ * 単位の誤記を防ぐため，単位のない数値は受け付けない．
  */
-const parseLength = (value: string | number): number => {
-  if (typeof value === "number") {
-    return value <= 1 ? value * textWidth : value;
-  }
-  const match = /^\s*([\d.]+)\s*(cm|mm|%)?\s*$/.exec(value);
+const parseLength = (value: string) => {
+  const match = /^\s*([\d.]+)\s*(cm|mm|%)\s*$/.exec(value);
   if (!match) {
-    throw new Error(`Invalid length: ${value}`);
+    throw new Error(
+      `長さの指定が不正です：${value}（cm，mm，% のいずれかの単位を付けてください）`,
+    );
   }
   const amount = Number(match[1]);
   switch (match[2]) {
@@ -256,10 +256,8 @@ const parseLength = (value: string | number): number => {
       return amount * 10;
     case "mm":
       return amount;
-    case "%":
-      return (amount / 100) * textWidth;
     default:
-      return amount <= 1 ? amount * textWidth : amount;
+      return (amount / 100) * textWidth;
   }
 };
 
@@ -344,14 +342,11 @@ export const floatInfo = (block: unknown) => {
  * 一部の値は sample-jp-utf8 の組版結果からの実測値である．
  */
 const floatBoxStyle = (meta: FloatMeta) => {
-  const captionFirst = meta.kind !== "figure";
   return {
     // 本文中（h）のソースコードは改ページを許す
     splitable: meta.kind === "code" && meta.placement === "h",
     trimTrailingLeading: false,
     gapRole: `${meta.kind}-${meta.placement}`,
-    // 上端：表・コードはキャプションの前に 10pt の空きを入れる
-    padding: physical(captionFirst ? 3.51 : 0, 0, 0, 0),
     gaps: [
       // 図の下端からキャプションの上端まで（実測値）
       ["image", "caption", 6.76],
@@ -384,13 +379,13 @@ const wrapFloat = (
  */
 export const Figure = ({
   src,
-  width = 1,
+  width = "100%",
   caption,
   label,
   place = "h",
 }: {
   src: string;
-  width?: string | number;
+  width?: string;
   caption: InlineChildren;
   label: string;
   place?: Placement;

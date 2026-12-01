@@ -4,6 +4,13 @@ import { fontSizes, leading } from "./font.js";
 const sectionBefore = 1.5 * fontSizes.base.lineHeight;
 const sectionAfter = 0.5 * fontSizes.base.lineHeight;
 
+const envBefore = 6;
+const envAfter = 6;
+
+const listGap = 2;
+
+const footnoteBefore = 4;
+
 /**
  * 章見出しの後のギャップ．
  */
@@ -22,21 +29,31 @@ const headingGaps = (type: "h2" | "h3" | "h4"): Gap[] => {
 
 const listItems = ["li1", "li2", "li3", "ol1", "ol2", "ol3"];
 const listGaps: Gap[] = listItems.flatMap((before) =>
-  listItems.map((after): Gap => [before, after, 2]),
+  listItems.map((after): Gap => [before, after, listGap]),
 );
 
 const floatKinds = ["figure", "table", "code"];
 
+/**
+ * フロートの後のギャップを返す．
+ * 図はキャプションの行で終わり，その行の行間が残るため，行間を加えない．
+ * 表・ソースコードは罫線で終わるため，本文の行と見かけの空きを揃えるよう行間を加える．
+ */
+const floatAfter = (kind: string) => {
+  return kind === "figure" ? envAfter : envAfter + leading;
+};
+
 const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
   floatKinds.flatMap((before) =>
     floatKinds.map(
-      (after): Gap => [`${before}-${placement}`, `${after}-${placement}`, 4],
+      (after): Gap => [
+        `${before}-${placement}`,
+        `${after}-${placement}`,
+        floatAfter(before),
+      ],
     ),
   ),
 );
-
-const envBefore = 4;
-const envAfter = 4;
 
 export const gaps: Gap[] = [
   // 見出し
@@ -48,35 +65,37 @@ export const gaps: Gap[] = [
   ["h3", "h4", sectionBefore],
 
   // フロートと本文の間
-  ["table-t", "fallback", 7.0 + leading],
-  ["code-t", "fallback", 7.0],
-  ["figure-t", "fallback", 7.0],
-  ...["figure-b", "table-b", "code-b"].map(
-    (type): Gap => ["fallback", type, 5.62 - leading],
-  ),
+  ["figure-t", "fallback", floatAfter("figure")],
+  ["table-t", "fallback", floatAfter("table")],
+  ["code-t", "fallback", floatAfter("code")],
+  ["fallback", "figure-b", envBefore],
+  ["fallback", "table-b", envBefore],
+  ["fallback", "code-b", envBefore],
   ...floatGaps,
 
-  // 本文中の図表
-  ...["figure-h", "table-h", "code-h"].map(
-    (type): Gap => ["fallback", type, 4 - leading],
-  ),
-  ["figure-h", "fallback", 4],
-  ["table-h", "fallback", 4 + leading],
-  ["code-h", "fallback", 4],
+  // 本文中の図表，コードブロック
+  ["fallback", "figure-h", envBefore],
+  ["fallback", "table-h", envBefore],
+  ["fallback", "code-h", envBefore],
+  ["fallback", "code", envBefore],
+  ["figure-h", "fallback", floatAfter("figure")],
+  ["table-h", "fallback", floatAfter("table")],
+  ["code-h", "fallback", floatAfter("code")],
+  ["code", "fallback", envAfter],
+
+  // ブロック数式
+  ["fallback", "math", envBefore],
+  ["math", "fallback", envAfter + leading],
 
   // 説明リスト
   ["fallback", "description", envBefore],
   ["description", "fallback", envAfter],
 
-  ["fallback", "footnote", 4],
+  ["fallback", "footnote", footnoteBefore],
 
   // リスト
   ["fallback", "list", envBefore],
   ["list", "fallback", envAfter + leading],
   ["list", "list", envAfter],
   ...listGaps,
-
-  // コードブロック
-  ["fallback", "code", envBefore],
-  ["code", "fallback", envAfter + leading],
 ];
