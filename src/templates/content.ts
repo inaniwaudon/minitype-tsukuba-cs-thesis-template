@@ -1,9 +1,10 @@
 import { existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type {
-  Block,
-  BlockExtender,
-  InlineOrExtender,
+import {
+  type Block,
+  type BlockExtender,
+  type InlineOrExtender,
+  newpage,
 } from "@minitype/minitype";
 import {
   Command,
@@ -17,7 +18,7 @@ import { APPENDIX_HEADING_PREFIX, MAIN_START } from "./frontmatter.js";
 import { resetTables } from "./table.js";
 import type { LofEntry, TocEntry } from "./toc.js";
 
-// src 以下の MDX ファイルを評価し，本文のブロックと目次・図目次の情報を返す．
+// src 以下の MDX ファイルを評価し，本文のブロックと目次・図目次・表目次の情報を返す．
 
 const srcDir = new URL("../", import.meta.url);
 
@@ -29,6 +30,8 @@ const mdxComponents = {
   Publications: components.Publications,
   TableFloat: components.TableFloat,
   ...components.mdTableComponents,
+  // 区切り線（---- 等）は改ページとする（LaTeX の \newpage に相当）
+  hr: newpage,
   // URL は本文と同じ書体で組む（LaTeX で URL をそのまま記述した場合と同様）．
   // remark-gfm の脚注参照は脚注番号に変換し，脚注からの戻りリンクは除去する．
   a: ({
@@ -84,7 +87,10 @@ export type Content = {
   toc: TocEntry[];
   /** 付録の目次のエントリ． */
   appendixToc: TocEntry[];
+  /** 図目次のエントリ． */
   lof: LofEntry[];
+  /** 表目次のエントリ． */
+  lot: LofEntry[];
 };
 
 const isHeading = (
@@ -153,7 +159,8 @@ export const loadContent = async (): Promise<Content> => {
   // 番号は jreport.cls と同様に，章・節・小節に振る（\secnumdepth = 2）．
   // 付録（\appendix）では章の番号を 1 から振り直す．
   const lof: LofEntry[] = [];
-  // 図目次で章の区切りを判定するための，本文と付録を通した章の連番
+  const lot: LofEntry[] = [];
+  // 図目次・表目次で章の区切りを判定するための，本文と付録を通した章の連番
   let chapterSequence = 0;
   const collect = (blocks: Blocks, toc: TocEntry[], appendix: boolean) => {
     const counter = [0, 0, 0];
@@ -189,8 +196,8 @@ export const loadContent = async (): Promise<Content> => {
         }
       }
       const info = components.floatInfo(block);
-      if (info?.kind === "figure") {
-        lof.push({
+      if (info) {
+        (info.kind === "figure" ? lof : lot).push({
           label: info.label,
           chapter: chapterSequence,
           inlines: info.caption,
@@ -212,5 +219,6 @@ export const loadContent = async (): Promise<Content> => {
     toc,
     appendixToc,
     lof,
+    lot,
   };
 };

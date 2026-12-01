@@ -34,7 +34,7 @@ import {
 } from "./frontmatter.js";
 import { documentStyle, sizes } from "./style.js";
 import { resolveTableWidths } from "./table.js";
-import { listOfFigures, tableOfContents } from "./toc.js";
+import { listOfFigures, listOfTables, tableOfContents } from "./toc.js";
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -236,13 +236,15 @@ const build = async (adjustment: Adjustment) => {
         clearpage(),
       ],
     },
-    // 目次・図目次（i, ii, ...）
+    // 目次・図目次・表目次（i, ii, ...）
     {
       body: [
         nombre("roman", "toc"),
         ...tableOfContents(toc),
         clearpage(),
         ...listOfFigures(content.lof),
+        clearpage(),
+        ...listOfTables(content.lot),
         clearpage(),
       ],
     },

@@ -8,14 +8,13 @@ import {
   type InlineOrExtender,
   type LabelMap,
   p,
+  pt,
   type TextStyle,
   vspace,
 } from "@minitype/minitype";
 import { thesis } from "../info.js";
 import {
   ascent,
-  bp,
-  Cvs,
   chapterBaseline,
   chapterStyle,
   gapBetween,
@@ -98,9 +97,9 @@ export const cover = (): Flow => {
     inlines: InlineOrExtender[],
   ) => {
     if (previous) {
-      blocks.push(vspace(gapBetween(bp(distance), previous, metrics)));
+      blocks.push(vspace(gapBetween(pt(distance), previous, metrics)));
     } else {
-      baseline = bp(distance);
+      baseline = pt(distance);
     }
     blocks.push(p([inlines], centered(metrics)));
     previous = metrics;
@@ -112,7 +111,7 @@ export const cover = (): Flow => {
   blocks.push(
     vspace(
       gapBetween(
-        bp(
+        pt(
           coverBaselines.title -
             coverBaselines.header -
             2 * coverBaselines.headerPitch,
@@ -155,7 +154,7 @@ export const cover = (): Flow => {
 // ------
 
 /** サンプル（概要が 6 行）における「概要」のベースラインの位置（実測値）． */
-const ABSTRACT_HEADING_BASELINE = bp(286.47);
+const ABSTRACT_HEADING_BASELINE = pt(286.47);
 const ABSTRACT_SAMPLE_LINES = 6;
 
 /**
@@ -168,19 +167,25 @@ export const abstractPage = (
   body: (Block | BlockExtender)[],
   lineCount: number,
 ): (Block | BlockExtender)[] => {
-  const normal = sizes.normalsize;
   const headingBaseline = Math.max(
-    ABSTRACT_HEADING_BASELINE - ((lineCount - ABSTRACT_SAMPLE_LINES) * Cvs) / 2,
-    pageTop + ascent(normal.size),
+    ABSTRACT_HEADING_BASELINE -
+      ((lineCount - ABSTRACT_SAMPLE_LINES) * sizes.normalsize.lineHeight) / 2,
+    pageTop + ascent(sizes.normalsize.size),
   );
   return [
-    vspace(headingBaseline - ascent(normal.size) - pageTop),
+    vspace(headingBaseline - ascent(sizes.normalsize.size) - pageTop),
     {
-      ...p([["概要"]], centered(normal, { font: gothicFont })),
+      ...p([["概要"]], centered(sizes.normalsize, { font: gothicFont })),
       id: "abstract-heading",
     },
     // \vspace{5mm} の後に本文が続く
-    vspace(gapBetween(5 + Cvs, normal, normal)),
+    vspace(
+      gapBetween(
+        5 + sizes.normalsize.lineHeight,
+        sizes.normalsize,
+        sizes.normalsize,
+      ),
+    ),
     {
       type: "box",
       id: "abstract-body",
@@ -238,12 +243,11 @@ export const unnumberedChapter = (title: string, id: string): Block[] => [
  * @param style arabic（1, 2, 3）または roman（i, ii, iii）．
  */
 export const nombre = (style: "arabic" | "roman", startId: string): Flow => {
-  const normal = sizes.normalsize;
   return {
     type: "flow",
     position: "page",
     inlineOffset: textLeft,
-    blockOffset: nombreBaseline - ascent(normal.size),
+    blockOffset: nombreBaseline - ascent(sizes.normalsize.size),
     inlineSize: textWidth,
     blocks: [
       p(

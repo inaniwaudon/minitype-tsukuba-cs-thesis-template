@@ -17,7 +17,6 @@ import {
   unnumberedChapter,
 } from "./frontmatter.js";
 import {
-  Cvs,
   chapterAfter,
   gapBetween,
   gothicFont,
@@ -28,7 +27,7 @@ import {
   tpt,
 } from "./style.js";
 
-// jreport.cls の \tableofcontents，\listoffigures を再現する．
+// jreport.cls の \tableofcontents，\listoffigures，\listoftables を再現する．
 
 /** 目次のエントリ． */
 export type TocEntry = {
@@ -41,7 +40,7 @@ export type TocEntry = {
   inlines: InlineOrExtender[];
 };
 
-/** 図目次のエントリ． */
+/** 図目次・表目次のエントリ． */
 export type LofEntry = {
   label: string;
   /** 章番号．章が変わるごとに 10pt の空きを入れる． */
@@ -106,18 +105,18 @@ const relativePageref = (target: string, startId: string): InlineExtender => ({
 
 /** 目次（\tableofcontents）． */
 export const tableOfContents = (entries: TocEntry[]): Block[] => {
-  const normal = sizes.normalsize;
   const blocks: Block[] = [...unnumberedChapter("目 次", "toc")];
   entries.forEach((entry, i) => {
     const previous = blocks.at(-1);
     if (entry.level === 1) {
       // \addvspace{1.0em}
-      const distance = i === 0 ? chapterAfter : Cvs + latinEm;
+      const distance =
+        i === 0 ? chapterAfter : sizes.normalsize.lineHeight + latinEm;
       blocks.push(
         vspace(
           i === 0
-            ? gapBetween(distance, sizes.huge, normal)
-            : gapBetween(distance, normal, normal),
+            ? gapBetween(distance, sizes.huge, sizes.normalsize)
+            : gapBetween(distance, sizes.normalsize, sizes.normalsize),
         ),
       );
       blocks.push(
@@ -148,7 +147,9 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
       );
     } else {
       if (previous?.type === "text" && previous.textType === "h1") {
-        blocks.push(vspace(gapBetween(chapterAfter, sizes.huge, normal)));
+        blocks.push(
+          vspace(gapBetween(chapterAfter, sizes.huge, sizes.normalsize)),
+        );
       }
       const [indent, numWidth] =
         entry.level === 2
@@ -170,16 +171,29 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
   return blocks;
 };
 
-/** 図目次（\listoffigures）． */
-export const listOfFigures = (entries: LofEntry[]): Block[] => {
-  const normal = sizes.normalsize;
-  const blocks: Block[] = [...unnumberedChapter("図 目 次", "lof")];
+/** 図目次・表目次の共通部分（\@starttoc{lof}，\@starttoc{lot}）． */
+const listOfFloats = (
+  title: string,
+  id: string,
+  entries: LofEntry[],
+): Block[] => {
+  const blocks: Block[] = [...unnumberedChapter(title, id)];
   entries.forEach((entry, i) => {
     if (i === 0) {
-      blocks.push(vspace(gapBetween(chapterAfter, sizes.huge, normal)));
+      blocks.push(
+        vspace(gapBetween(chapterAfter, sizes.huge, sizes.normalsize)),
+      );
     } else if (entry.chapter !== entries[i - 1].chapter) {
       // 章ごとに \addvspace{10pt}
-      blocks.push(vspace(gapBetween(Cvs + tpt(10), normal, normal)));
+      blocks.push(
+        vspace(
+          gapBetween(
+            sizes.normalsize.lineHeight + tpt(10),
+            sizes.normalsize,
+            sizes.normalsize,
+          ),
+        ),
+      );
     }
     blocks.push(
       dottedLine(
@@ -193,3 +207,11 @@ export const listOfFigures = (entries: LofEntry[]): Block[] => {
   });
   return blocks;
 };
+
+/** 図目次（\listoffigures）． */
+export const listOfFigures = (entries: LofEntry[]): Block[] =>
+  listOfFloats("図 目 次", "lof", entries);
+
+/** 表目次（\listoftables）． */
+export const listOfTables = (entries: LofEntry[]): Block[] =>
+  listOfFloats("表 目 次", "lot", entries);

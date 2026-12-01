@@ -13,8 +13,9 @@ import {
   type Reference,
   type ReferenceRecord,
 } from "@minitype/minitype";
+import { publications } from "../info.js";
 import {
-  Cvs,
+  black,
   gapBetween,
   italicFont,
   labelSep,
@@ -34,18 +35,45 @@ const decodeLatex = (text: string) =>
 /** ひらがな，カタカナ，漢字，全角記号を含むか判定する（pBibTeX の is.kanji.str$ に相当）． */
 const isKanji = (text: string) => /[　-ヿ㐀-鿿＀-￯]/.test(text);
 
-/** 著者名を列挙する（jplain.bst の format.names に相当）． */
-const formatNames = (authors: string[]) => {
+/** 著者論文リストで自分の名前に引く下線． */
+const authorUnderline = { width: tpt(0.4), color: black, offset: tpt(1.5) };
+
+/**
+ * 著者名を列挙する（jplain.bst の format.names に相当）．
+ * underlineNames に含まれる名前には下線を引く．
+ */
+const formatNames = (
+  authors: string[],
+  underlineNames: string[] = [],
+): InlineOrExtender[] => {
   const names = [...authors];
   const kanji = names.some(isKanji);
-  if (names.at(-1) === "others") {
+  const others = names.at(-1) === "others";
+  if (others) {
     names.pop();
-    return `${names.join(kanji ? "，" : ", ")}${kanji ? "ほか" : " et al."}`;
   }
-  if (names.length <= 2 || kanji) {
-    return names.join(kanji ? "，" : " and ");
+  const inlines = names.map((name): InlineOrExtender => {
+    const decoded = decodeLatex(name);
+    return underlineNames.includes(decoded)
+      ? command(decoded, { style: { underline: authorUnderline } })
+      : decoded;
+  });
+  const join = (separators: string[]) =>
+    inlines.flatMap((inline, i) =>
+      i === 0 ? [inline] : [separators[i - 1], inline],
+    );
+  if (others) {
+    return [
+      ...join(inlines.map(() => (kanji ? "，" : ", "))),
+      kanji ? "ほか" : " et al.",
+    ];
   }
-  return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+  if (inlines.length <= 2 || kanji) {
+    return join(inlines.map(() => (kanji ? "，" : " and ")));
+  }
+  return join(
+    inlines.map((_, i) => (i === inlines.length - 2 ? ", and " : ", ")),
+  );
 };
 
 /** 和文を含まない場合のみイタリック体とする（jplain.bst の emphasize に相当）． */
@@ -70,7 +98,10 @@ const items = (...values: (string | undefined | InlineOrExtender[])[]) =>
  * ブロック（著者，題目，出版情報等）をピリオドで，ブロック内の項目をカンマで区切る．
  * 和文の文献（著者名または題目に和文を含む）では，本文と同様に全角の「，」「．」で区切る．
  */
-const formatEntry = (ref: Reference): InlineOrExtender[] => {
+const formatEntry = (
+  ref: Reference,
+  underlineNames: string[] = [],
+): InlineOrExtender[] => {
   const title = decodeLatex(ref.title);
   const kanji = isKanji([...ref.authors, title].join(""));
   const year = ref.year ? String(ref.year) : "";
@@ -82,7 +113,7 @@ const formatEntry = (ref: Reference): InlineOrExtender[] => {
     value.pages !== undefined ? formatPages(value.pages) : "";
 
   const blocks: InlineOrExtender[][][] = [
-    items(decodeLatex(formatNames(ref.authors))),
+    items(formatNames(ref.authors, underlineNames)),
   ];
   switch (ref.type) {
     case "article":
@@ -251,19 +282,29 @@ export const bibliography = (): Block[] => {
     ),
     id: bibId(key),
   }));
-  const body = sizes.normalsize;
   return [
     box(items, {
       splitable: true,
       trimTrailingLeading: false,
       // 項目の間に \itemsep（4.5pt）+ \parsep（4.5pt）を空ける
-      gaps: [["paragraph", "paragraph", gapBetween(Cvs + tpt(9), body, body)]],
+      gaps: [
+        [
+          "paragraph",
+          "paragraph",
+          gapBetween(
+            sizes.normalsize.lineHeight + tpt(9),
+            sizes.normalsize,
+            sizes.normalsize,
+          ),
+        ],
+      ],
     }),
   ];
 };
 
 /**
  * 著者論文リストの区分（学術論文誌，国際会議等）の文献を，番号なしの箇条書きで列挙する．
+ * src/info.ts の publications.authorNames に含まれる著者名には下線を引く．
  * MDX の箇条書きと同じく，li1 の項目を gapRole="list" のボックスにまとめる．
  */
 export const publicationList = (keys: string[]): Block =>
@@ -276,6 +317,8 @@ export const publicationList = (keys: string[]): Block =>
         }
         return true;
       })
-      .map((key) => li1([formatEntry(store.entries[key])])),
+      .map((key) =>
+        li1([formatEntry(store.entries[key], publications.authorNames)]),
+      ),
     { gapRole: "list", splitable: true },
   );

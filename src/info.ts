@@ -10,7 +10,7 @@ export const thesis = {
   title:
     "筑波大学大学院理工情報生命学術院システム\n情報工学研究群における修士論文の書き方",
   /** 著者名． */
-  author: "〇〇 〇〇",
+  author: "筑波 太郎",
   /** 学位． */
   degree: "修士（工学）",
   /** 学位プログラム名（「学位プログラム」は自動で付与される）． */
@@ -19,4 +19,15 @@ export const thesis = {
   advisor: "〇〇 〇〇",
   /** 年月．必要に応じて書き替える． */
   yearAndMonth: "2026年3月",
+};
+
+/**
+ * 著者論文リストの情報．
+ */
+export const publications = {
+  /**
+   * 下線を引く自分の名前．src/references.bib の author と同じ表記で記述する．
+   * 和文，欧文で表記が異なる場合は，それぞれ記述する．
+   */
+  authorNames: ["筑波 太郎", "Taro Tsukuba"],
 };

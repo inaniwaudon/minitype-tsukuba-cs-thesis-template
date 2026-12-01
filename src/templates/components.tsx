@@ -12,14 +12,13 @@ import {
   image,
   p,
   physical,
+  pt,
   ratio,
   ref,
 } from "@minitype/minitype";
 import { type InlineChildren, InlineMath } from "@minitype/tsx";
 import { cite, publicationList } from "./bibliography.js";
 import {
-  bp,
-  Cvs,
   captionStyle,
   gapBetween,
   labelSep,
@@ -187,7 +186,6 @@ export const Description = ({ children }: { children?: unknown }) => {
   if (term !== null) {
     throw new Error("Description：Dt の後には Dd を記述してください．");
   }
-  const body = sizes.normalsize;
   return box(
     items.map((item) =>
       p(
@@ -206,7 +204,15 @@ export const Description = ({ children }: { children?: unknown }) => {
       trimTrailingLeading: false,
       gaps: [
         // \itemsep（4.5pt）+ \parskip（1pt）
-        ["paragraph", "paragraph", gapBetween(Cvs + tpt(5.5), body, body)],
+        [
+          "paragraph",
+          "paragraph",
+          gapBetween(
+            sizes.normalsize.lineHeight + tpt(5.5),
+            sizes.normalsize,
+            sizes.normalsize,
+          ),
+        ],
       ],
     },
   );
@@ -224,7 +230,7 @@ const parseLength = (value: string | number): number => {
   if (typeof value === "number") {
     return value <= 1 ? value * textWidth : value;
   }
-  const match = /^\s*([\d.]+)\s*(cm|mm|pt|bp|in|%)?\s*$/.exec(value);
+  const match = /^\s*([\d.]+)\s*(cm|mm|%)?\s*$/.exec(value);
   if (!match) {
     throw new Error(`Invalid length: ${value}`);
   }
@@ -234,12 +240,6 @@ const parseLength = (value: string | number): number => {
       return amount * 10;
     case "mm":
       return amount;
-    case "pt":
-      return tpt(amount);
-    case "bp":
-      return bp(amount);
-    case "in":
-      return amount * 25.4;
     case "%":
       return (amount / 100) * textWidth;
     default:
@@ -309,15 +309,15 @@ const floatBoxStyle = (meta: FloatMeta) => {
       meta.placement === "b"
         ? captionFirst
           ? pageBottom - textTop - textHeight
-          : bp(4.69)
+          : pt(4.69)
         : 0,
       0,
     ),
     gaps: [
       // 図の下端からキャプションのベースラインまで（\abovecaptionskip を含む）
-      ["image", "caption", bp(19.15)],
+      ["image", "caption", pt(19.15)],
       // キャプションの行から表の罫線まで
-      ["caption", "table", bp(-0.5)],
+      ["caption", "table", pt(-0.5)],
     ] as Gap[],
   };
 };
@@ -344,13 +344,13 @@ export const FigureFloat = ({
   width = 1,
   caption,
   label,
-  placement = "t",
+  place = "h",
 }: {
   src: string;
   width?: string | number;
   caption: InlineChildren;
   label: string;
-  placement?: Placement;
+  place?: Placement;
 }) => {
   const widthMm = parseLength(width);
   return wrapFloat(
@@ -361,23 +361,29 @@ export const FigureFloat = ({
       }),
       captionBlock("図", label, caption),
     ].map((block, i) => (i === 0 ? { ...block, label } : block)),
-    { kind: "figure", label, caption: toInlines(caption), placement },
+    { kind: "figure", label, caption: toInlines(caption), placement: place },
   );
 };
 
 /**
  * 表（LaTeX の table 環境＋\caption＋tabular に相当）．
  * 子要素には Markdown の表を記述する．キャプションは表の上に置く．
+ * 縦罫線は既定では引かず，`verticalRules` を指定した場合のみ引く．
+ * 表の幅は既定では内容の自然幅とし，`width` を指定した場合はその幅に列幅を調整する．
  */
 export const TableFloat = ({
   caption,
   label,
-  placement = "t",
+  place = "h",
+  verticalRules = false,
+  width,
   children,
 }: {
   caption: InlineChildren;
   label: string;
-  placement?: Placement;
+  place?: Placement;
+  verticalRules?: boolean;
+  width?: string | number;
   children?: unknown;
 }) => {
   const tables = flatten(children).filter((value) =>
@@ -387,8 +393,14 @@ export const TableFloat = ({
     throw new Error(`TableFloat（${label}）には表を 1 つ記述してください．`);
   }
   return wrapFloat(
-    [captionBlock("表", label, caption), createTable(tables[0], label)],
-    { kind: "table", label, caption: toInlines(caption), placement },
+    [
+      captionBlock("表", label, caption),
+      createTable(tables[0], label, {
+        verticalRules,
+        width: width === undefined ? undefined : parseLength(width),
+      }),
+    ],
+    { kind: "table", label, caption: toInlines(caption), placement: place },
   );
 };
 

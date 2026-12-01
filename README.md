@@ -9,7 +9,7 @@
 Node.js（v24）がインストールされた環境で，以下のコマンドを実行して依存関係をインストールします．
 
 ```bash
-npm install
+npm i
 ```
 
 以下のコマンドを実行すると，文書をコンパイルして `thesis.pdf` が出力されます．
@@ -46,16 +46,16 @@ src/
 
 ## 執筆方法
 
-表紙，見出し，図表，参考文献，著者論文リスト，付録等の記述方法は，サンプルの第 2 章「形式」（[src/chapters/02-format.mdx](src/chapters/02-format.mdx)）および付録 A（[src/chapters/99a-example.mdx](src/chapters/99a-example.mdx)）に記載しています．
-コンパイルされた文書である `thesis.pdf` もあわせて参照してください．
+表紙，見出し，図表，参考文献，著者論文リスト，付録等の記述方法は，サンプルの第 2 章「形式」（[src/chapters/02-format.mdx](src/chapters/02-format.mdx)）および付録 A（[src/chapters/99a-example.mdx](src/chapters/99a-example.mdx)）に記載されています．
+コンパイルされた PDF 文書である `thesis.pdf` もあわせて参照してください．
 
 ## FAQ
 
-- どのような記法が使えますか？
+- どのような記法が使える？
   - 以下の記法が使えます．詳細については [src/chapters/02-format.mdx](src/chapters/02-format.mdx) を参照してください．
     - テキスト：強調，順序付きリスト，順序なしリスト，説明付きリスト，インラインコード，脚注，参考文献
     - 図表等：図（figure），表（table），コードブロック（lstlisting），インライン数式，ブロック数式，図表の相互参照
-- 自由に使えますか？
+- 自由に使える？
   - 自由に使えます．他大学／学部／学科／研究科用に改変していただいても構いません．
-- 不具合が見つかりました．
-  - [Issues](https://github.com/inaniwaudon/minitype-tsukuba-cs-thesis-template/issues) かメールアドレス（me(at)yokohama.dev）までご一報願います．
+- 不具合が見つかった
+  - [Issues](https://github.com/inaniwaudon/minitype-tsukuba-cs-thesis-template/issues) か me(at)yokohama.dev までご一報願います．

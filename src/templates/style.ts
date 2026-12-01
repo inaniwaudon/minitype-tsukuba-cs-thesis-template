@@ -21,13 +21,6 @@ import {
 /** TeX の pt（1/72.27 in）を mm に変換する． */
 export const tpt = (value: number) => value * (25.4 / 72.27);
 
-/** PDF の pt（1/72 in，LaTeX の bp）を mm に変換する． */
-export const bp = pt;
-
-// ------
-// 色
-// ------
-
 export const black = gray(0);
 
 // ------
@@ -94,7 +87,7 @@ export const italicFont: CompositeFont = {
  * Noto Sans Mono は Times よりも x ハイトが大きいため，やや縮小して本文となじませる．
  */
 const monoScale = em(0.9 / JFM_SCALE);
-export const ttFont: CompositeFont = {
+const ttFont: CompositeFont = {
   default: { font: "HaranoAjiMincho-Regular" },
   latin: { font: "NotoSansMono-Regular", scale: monoScale },
   chars: asciiChars("NotoSansMono-Regular", monoScale),
@@ -116,7 +109,7 @@ const fontSize = (size: number, baselineskip: number) => ({
 
 /** jsize11.clo に定義されたフォントサイズ． */
 export const sizes = {
-  normalsize: fontSize(10.95, 15.5),
+  normalsize: fontSize(11, 15.5),
   large: fontSize(12, 17),
   Large: fontSize(14.4, 21),
   LARGE: fontSize(17.28, 25),
@@ -149,41 +142,36 @@ export const textWidth = 41 * sizes.normalsize.size + 1e-6;
 export const textLeft = (paper.width - textWidth) / 2;
 
 /** 版面の上端（1in + \topmargin 0in + \headheight 12pt + \headsep 25pt）． */
-export const textTop = bp(72) + tpt(12 + 25);
+export const textTop = pt(72) + tpt(12 + 25);
 
 /** \textheight． */
 export const textHeight = tpt(597);
 
 /** \topskip．ページ先頭の行のベースラインは，版面の上端からこの位置に置かれる． */
-export const topskip = tpt(8.51457);
+const topskip = tpt(8.51457);
 
-/** \parindent（1zw）． */
-export const parindent = sizes.normalsize.size;
-
-const body = sizes.normalsize;
+/** 本文の行のベースラインより下の行送り（minitype の行の下端までの距離）． */
+const leadingBelow =
+  sizes.normalsize.lineHeight - ascent(sizes.normalsize.size);
 
 /**
  * minitype の版面の上端．
  * ページ先頭に置いた本文の行のベースラインが，LaTeX と同じく \textTop + \topskip となるようにする．
  */
-export const pageTop = textTop + topskip - ascent(body.size);
+export const pageTop = textTop + topskip - ascent(sizes.normalsize.size);
 
 /**
  * minitype の版面の下端．
  * LaTeX では最終行のベースラインが \textheight の下端を超えないため，
  * 行の下端（ベースライン + 行送りの残り）までを版面とする．
  */
-export const pageBottom =
-  textTop + textHeight + body.lineHeight - ascent(body.size);
-
-/** 本文の行のベースラインより下の行送り（minitype の行の下端までの距離）． */
-const leadingBelow = body.lineHeight - ascent(body.size);
+export const pageBottom = textTop + textHeight + leadingBelow;
 
 /** 章見出し（\chapter，\chapter*）のベースラインの位置（実測値）． */
-export const chapterBaseline = bp(165.29);
+export const chapterBaseline = pt(165.29);
 
 /** ページ番号（ノンブル）のベースラインの位置（実測値）． */
-export const nombreBaseline = bp(733.52);
+export const nombreBaseline = pt(733.52);
 
 // ------
 // 垂直方向の間隔
@@ -205,11 +193,10 @@ export const gapBetween = (distance: number, a: Metrics, b: Metrics) => {
 
 export const paragraphStyle: Partial<TextStyle> = {
   font: minchoFont,
-  size: body.size,
-  lineHeight: body.lineHeight,
-  firstIndent: parindent,
+  size: sizes.normalsize.size,
+  lineHeight: sizes.normalsize.lineHeight,
+  firstIndent: sizes.normalsize.size,
   align: "justify",
-  effects: [{ type: "fill", color: black }],
 };
 
 /** 見出しのスタイル．行送りは単独行の見出しでは用いられない． */
@@ -217,7 +204,6 @@ const headingStyle = (
   metrics: Metrics,
   needspace: number,
 ): Partial<TextStyle> => ({
-  ...paragraphStyle,
   font: gothicFont,
   size: metrics.size,
   lineHeight: metrics.lineHeight,
@@ -227,9 +213,15 @@ const headingStyle = (
 });
 
 export const chapterStyle = headingStyle(sizes.huge, 0);
-const sectionStyle = headingStyle(sizes.Large, body.lineHeight * 2);
-const subsectionStyle = headingStyle(sizes.large, body.lineHeight * 2);
-const subsubsectionStyle = headingStyle(body, body.lineHeight * 2);
+const sectionStyle = headingStyle(sizes.Large, sizes.normalsize.lineHeight * 2);
+const subsectionStyle = headingStyle(
+  sizes.large,
+  sizes.normalsize.lineHeight * 2,
+);
+const subsubsectionStyle = headingStyle(
+  sizes.normalsize,
+  sizes.normalsize.lineHeight * 2,
+);
 
 export const captionStyle: Partial<TextStyle> = {
   ...paragraphStyle,
@@ -238,24 +230,29 @@ export const captionStyle: Partial<TextStyle> = {
   align: (_, lineCount) => (lineCount === 1 ? "center" : "justify"),
 };
 
-/** \Cvs（本文の行送り）． */
-export const Cvs = body.lineHeight;
-
 // 見出し前後の間隔（ベースライン間の距離）．
 // \section 等は前に 1.5\Cvs，後に 0.5\Cvs の空きを入れる．
-const sectionBefore = 1.5 * Cvs;
-const sectionAfter = 0.5 * Cvs;
+const sectionBefore = 1.5 * sizes.normalsize.lineHeight;
+const sectionAfter = 0.5 * sizes.normalsize.lineHeight;
 
-/** 章見出しのベースラインから本文の先頭行のベースラインまでの距離（3\Cvs + 行送り）． */
-export const chapterAfter = 3 * Cvs + body.lineHeight;
+/** 章見出しのベースラインから本文の先頭行のベースラインまでの距離（3\Cvs + 行送り = 4\Cvs）． */
+export const chapterAfter = 4 * sizes.normalsize.lineHeight;
 
 const headingGaps = (type: "h2" | "h3" | "h4", metrics: Metrics): Gap[] => [
   [
     "fallback",
     type,
-    gapBetween(sectionBefore + metrics.lineHeight, body, metrics),
+    gapBetween(sectionBefore + metrics.lineHeight, sizes.normalsize, metrics),
   ],
-  [type, "fallback", gapBetween(sectionAfter + body.lineHeight, metrics, body)],
+  [
+    type,
+    "fallback",
+    gapBetween(
+      sectionAfter + sizes.normalsize.lineHeight,
+      metrics,
+      sizes.normalsize,
+    ),
+  ],
   ["h1", type, gapBetween(chapterAfter, sizes.huge, metrics)],
 ];
 
@@ -264,7 +261,7 @@ const headingGaps = (type: "h2" | "h3" | "h4", metrics: Metrics): Gap[] => [
 // ------
 
 /** 欧文 1em（10.95pt）． */
-export const latinEm = tpt(10.95);
+export const latinEm = tpt(11);
 
 /** \leftmargini–iii（jreport，11pt，1 段組）． */
 export const leftMargins = [2.5 * latinEm, 2.2 * latinEm, 1.87 * latinEm];
@@ -344,8 +341,13 @@ const listStyle = (
 };
 
 // リストの前後（\topsep + \partopsep）と項目間（\itemsep + \parsep）の空き
-const listGaps = (): Gap[] => {
-  const item = (extra: number) => gapBetween(Cvs + tpt(extra), body, body);
+const listGaps: Gap[] = (() => {
+  const item = (extra: number) =>
+    gapBetween(
+      sizes.normalsize.lineHeight + tpt(extra),
+      sizes.normalsize,
+      sizes.normalsize,
+    );
   const types = [
     ["li1", "ol1"],
     ["li2", "ol2"],
@@ -366,20 +368,87 @@ const listGaps = (): Gap[] => {
     }
   });
   return gaps;
-};
+})();
 
 /** 和文文字の深さ（jis.tfm，10.95pt）． */
 const JAPANESE_DEPTH = 1.52045;
 
 /** 同じ位置（上端・下端）に置かれたフロートの間（\floatsep 12pt）． */
-const floatGaps = (): Gap[] =>
-  ["t", "b"].flatMap((placement) =>
-    ["figure", "table"].flatMap((a) =>
-      ["figure", "table"].map(
-        (b): Gap => [`${a}-${placement}`, `${b}-${placement}`, tpt(12)],
-      ),
+const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
+  ["figure", "table"].flatMap((a) =>
+    ["figure", "table"].map(
+      (b): Gap => [`${a}-${placement}`, `${b}-${placement}`, tpt(12)],
     ),
-  );
+  ),
+);
+
+/** 環境（説明リスト，リスト，verbatim）の前の空き（\topsep + 前に空行がある場合の \partopsep）． */
+const envBefore = gapBetween(
+  sizes.normalsize.lineHeight + tpt(9),
+  sizes.normalsize,
+  sizes.normalsize,
+);
+
+/** 環境の後の空き（\topsep）． */
+const envAfter = gapBetween(
+  sizes.normalsize.lineHeight - sizes.normalsize.size + tpt(9),
+  sizes.normalsize,
+  sizes.normalsize,
+);
+
+const gaps: Gap[] = [
+  ["h1", "fallback", gapBetween(chapterAfter, sizes.huge, sizes.normalsize)],
+  ...headingGaps("h2", sizes.Large),
+  ...headingGaps("h3", sizes.large),
+  ...headingGaps("h4", sizes.normalsize),
+
+  // 説明リスト
+  ["fallback", "description", envBefore],
+  ["description", "fallback", envAfter],
+  // フロートと本文の間（\textfloatsep 20pt minus 4pt 等．一部は実測値）
+  ["table-t", "fallback", pt(22.36)],
+  [
+    "figure-t",
+    "fallback",
+    tpt(20 + JAPANESE_DEPTH) + topskip - sizes.normalsize.lineHeight,
+  ],
+  ...["figure-b", "table-b"].map(
+    (b): Gap => ["fallback", b, tpt(16) - leadingBelow],
+  ),
+  ...floatGaps,
+
+  // 本文中の図表（前後に \intextsep 12pt．前の行の深さ・後の行の \baselineskip を考慮する）
+  ...["figure-h", "table-h"].map(
+    (b): Gap => ["fallback", b, tpt(12 + JAPANESE_DEPTH) - leadingBelow],
+  ),
+  ["figure-h", "fallback", tpt(12 + JAPANESE_DEPTH)],
+  ["table-h", "fallback", tpt(12) + leadingBelow],
+  // リスト・verbatim 環境の前後
+  ["fallback", "list", envBefore],
+  ["list", "fallback", envAfter],
+  ["list", "list", envAfter],
+  ["fallback", "code", envBefore],
+  ["code", "fallback", envAfter],
+  ...listGaps,
+  [
+    "h2",
+    "h3",
+    gapBetween(
+      sectionBefore + sizes.large.lineHeight,
+      sizes.Large,
+      sizes.large,
+    ),
+  ],
+  [
+    "h3",
+    "h4",
+    gapBetween(
+      sectionBefore + sizes.normalsize.lineHeight,
+      sizes.large,
+      sizes.normalsize,
+    ),
+  ],
+];
 
 export const documentStyle: Partial<DocumentStyle> = {
   size: "A4",
@@ -418,7 +487,6 @@ export const documentStyle: Partial<DocumentStyle> = {
       firstIndent: -tpt(1.8 * 9),
       separatorWidth: ratio(0.4),
       separatorLineWidth: tpt(0.4),
-      separatorLineColor: black,
       separatorOffset: tpt(2.6),
     },
   },
@@ -427,49 +495,5 @@ export const documentStyle: Partial<DocumentStyle> = {
     em: { font: italicFont },
     c: { font: ttFont },
   },
-  gaps: [
-    ["h1", "fallback", gapBetween(chapterAfter, sizes.huge, body)],
-    ...headingGaps("h2", sizes.Large),
-    ...headingGaps("h3", sizes.large),
-    ...headingGaps("h4", body),
-    // 説明リスト（前後に \topsep，前に空行がある場合は \partopsep を加える）
-    ["fallback", "description", gapBetween(Cvs + tpt(9 + 3), body, body)],
-    ["description", "fallback", gapBetween(Cvs + tpt(9), body, body)],
-    // フロートと本文の間（\textfloatsep 20pt minus 4pt 等．一部は実測値）
-    ["table-t", "fallback", bp(22.36)],
-    ["figure-t", "fallback", tpt(20 + 8.51457 + 1.52) - body.lineHeight],
-    ["fallback", "figure-b", tpt(16) - leadingBelow],
-    ["fallback", "table-b", tpt(16) - leadingBelow],
-    ...floatGaps(),
-    // 本文中の図表（前後に \intextsep 12pt．前の行の深さ・後の行の \baselineskip を考慮する）
-    ["fallback", "figure-h", tpt(12 + JAPANESE_DEPTH) - leadingBelow],
-    ["fallback", "table-h", tpt(12 + JAPANESE_DEPTH) - leadingBelow],
-    [
-      "figure-h",
-      "fallback",
-      tpt(12) + Cvs - ascent(body.size) - (leadingBelow - tpt(JAPANESE_DEPTH)),
-    ],
-    ["table-h", "fallback", tpt(12) + Cvs - ascent(body.size)],
-    // リスト・verbatim 環境の前後（前に空行がある場合の \topsep + \partopsep，後に \topsep）
-    ["fallback", "list", gapBetween(Cvs + tpt(9 + 3), body, body)],
-    ["list", "fallback", gapBetween(Cvs + tpt(9), body, body)],
-    ["list", "list", gapBetween(Cvs + tpt(9), body, body)],
-    ["fallback", "code", gapBetween(Cvs + tpt(9 + 3), body, body)],
-    ["code", "fallback", gapBetween(Cvs + tpt(9), body, body)],
-    ...listGaps(),
-    [
-      "h2",
-      "h3",
-      gapBetween(
-        sectionBefore + sizes.large.lineHeight,
-        sizes.Large,
-        sizes.large,
-      ),
-    ],
-    [
-      "h3",
-      "h4",
-      gapBetween(sectionBefore + body.lineHeight, sizes.large, body),
-    ],
-  ],
+  gaps,
 };
