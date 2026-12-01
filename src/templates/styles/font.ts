@@ -1,11 +1,7 @@
 import { type CompositeFont, em, pt } from "@minitype/minitype";
 
-/**
- * pLaTeX の jis.tfm では，和文の全角幅（1zw）が指定サイズの 0.962216 倍となる．
- * minitype のフォントサイズは和文の全角幅を指すため，欧文はその逆数倍に拡大する．
- */
-const JFM_SCALE = 0.96;
-const latinScale = em(1 / JFM_SCALE);
+const latinScale = em(1 / 0.96);
+const monoScale = em(0.95);
 
 /**
  * ASCII の空白・記号類に欧文フォントを割り当てる．
@@ -32,34 +28,31 @@ const latinSymbols = (font: string) => {
   );
 };
 
-export const minchoFont: CompositeFont = {
-  default: { font: "HaranoAjiMincho-Regular" },
-  latin: { font: "texgyretermes-regular", scale: latinScale },
-  chars: {
-    ...asciiChars("texgyretermes-regular"),
-    ...latinSymbols("texgyretermes-regular"),
-  },
+const font = (defaultFont: string, latinFont: string): CompositeFont => {
+  return {
+    default: { font: defaultFont },
+    latin: { font: latinFont, scale: latinScale },
+    chars: {
+      ...asciiChars(latinFont),
+      ...latinSymbols(latinFont),
+    },
+  };
 };
 
-export const gothicFont: CompositeFont = {
-  default: { font: "HaranoAjiGothic-Medium" },
-  latin: { font: "texgyretermes-bold", scale: latinScale },
-  chars: {
-    ...asciiChars("texgyretermes-bold"),
-    ...latinSymbols("texgyretermes-bold"),
-  },
-};
+export const minchoFont: CompositeFont = font(
+  "HaranoAjiMincho-Regular",
+  "texgyretermes-regular",
+);
 
-export const italicFont: CompositeFont = {
-  default: { font: "HaranoAjiMincho-Regular" },
-  latin: { font: "texgyretermes-italic", scale: latinScale },
-  chars: {
-    ...asciiChars("texgyretermes-italic"),
-    ...latinSymbols("texgyretermes-italic"),
-  },
-};
+export const gothicFont: CompositeFont = font(
+  "HaranoAjiGothic-Medium",
+  "texgyretermes-bold",
+);
 
-const monoScale = em(0.95);
+export const italicFont: CompositeFont = font(
+  "HaranoAjiMincho-Regular",
+  "texgyretermes-italic",
+);
 
 export const ttFont: CompositeFont = {
   default: { font: "HaranoAjiMincho-Regular" },
@@ -71,13 +64,9 @@ export const mathSymbolFont: CompositeFont = {
   default: { font: "latinmodern-math", scale: latinScale },
 };
 
-/**
- * LaTeX のフォントサイズ（\@setfontsize の第 1 引数，第 2 引数）を minitype の寸法に変換する．
- * size は minitype に指定する和文の全角幅（mm），lineHeight は行送り（mm）．
- */
 const fontSize = (size: number, baselineskip: number) => {
   return {
-    size: pt(size * JFM_SCALE),
+    size: pt(size),
     lineHeight: pt(baselineskip),
   };
 };

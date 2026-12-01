@@ -17,9 +17,9 @@ import { fontSizes, gothicFont } from "./styles/font.js";
 import {
   chapterTop,
   h1Style,
+  horizontalPadding,
   nombreTop,
   paragraphStyle,
-  textLeft,
   textTop,
   textWidth,
   toRoman,
@@ -135,7 +135,7 @@ export const cover = (): Flow => {
   return {
     type: "flow",
     position: "page",
-    inlineOffset: textLeft,
+    inlineOffset: horizontalPadding,
     blockOffset: coverSpaces.header,
     inlineSize: textWidth,
     page: (pageIndex) => pageIndex === 0,
@@ -243,7 +243,7 @@ export const nombre = (style: "arabic" | "roman", startId: string): Flow => {
   return {
     type: "flow",
     position: "page",
-    inlineOffset: textLeft,
+    inlineOffset: horizontalPadding,
     blockOffset: nombreTop,
     inlineSize: textWidth,
     blocks: [

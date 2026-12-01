@@ -14,8 +14,8 @@ import {
   type ReferenceRecord,
 } from "@minitype/minitype";
 import { publications } from "../info.js";
-import { italicFont } from "./styles/font.js";
-import { black, labelSep, latinEm, paragraphStyle } from "./styles/index.js";
+import { fontSizes, italicFont } from "./styles/font.js";
+import { black, labelSep, paragraphStyle } from "./styles/index.js";
 
 // 参考文献を src/references.bib から読み込み，引用順に番号を振る（junsrt.bst 相当）．
 // BibTeX の解析は minitype の parseBibtex（citation-js）に任せ，整形のみを本モジュールで行う．
@@ -28,7 +28,7 @@ const decodeLatex = (text: string) => {
 };
 
 /**
- * ひらがな，カタカナ，漢字，全角記号を含むか判定する（pBibTeX の is.kanji.str$ に相当）．
+ * ひらがな，カタカナ，漢字，全角記号を含むか判定する．
  */
 const isKanji = (text: string) => {
   return /[　-ヿ㐀-鿿＀-￯]/.test(text);
@@ -278,7 +278,8 @@ const DIGIT_WIDTH = 0.5;
  */
 export const bibliography = (): Block[] => {
   const digits = String(Math.max(store.cited.length, 1)).length;
-  const labelWidth = (2 * BRACKET_WIDTH + digits * DIGIT_WIDTH) * latinEm;
+  const labelWidth =
+    (2 * BRACKET_WIDTH + digits * DIGIT_WIDTH) * fontSizes.base.size;
   const items = store.cited.map((key, i) => ({
     ...p(
       [

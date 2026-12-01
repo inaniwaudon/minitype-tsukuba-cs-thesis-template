@@ -12,7 +12,12 @@ import {
   type TextStyle,
 } from "@minitype/minitype";
 import { fontSizes, leading } from "./styles/font.js";
-import { black, documentStyle, paragraphStyle } from "./styles/index.js";
+import {
+  black,
+  documentStyle,
+  lineWidth,
+  paragraphStyle,
+} from "./styles/index.js";
 
 // LaTeX の tabular 環境（c r ... または | c | r | ... | と \hline）を再現する．
 // tabular の列幅は内容の自然幅で決まるため，組版前に minitype で各セルの幅を計測する．
@@ -29,7 +34,6 @@ export type MdTable = {
 };
 
 const tabcolsep = 2.11;
-const ruleWidth = 0.15;
 
 /**
  * 行の高さは \arraystretch × \baselineskip とする．
@@ -96,15 +100,15 @@ export const createTable = (
     // \hline は罫線の太さだけ行の間隔を広げるため，罫線に接する行のパディングに罫線の太さの半分を加える
     cellPadding: (row) =>
       physical(
-        cellPaddingTop + (hasRule(row) ? ruleWidth / 2 : 0),
+        cellPaddingTop + (hasRule(row) ? lineWidth / 2 : 0),
         tabcolsep,
-        hasRule(row + 1, md.rows.length) ? ruleWidth / 2 : 0,
+        hasRule(row + 1, md.rows.length) ? lineWidth / 2 : 0,
         tabcolsep,
       ),
     // 縦罫線は既定では引かず，verticalRules を指定した場合のみ列の間と左右の端に引く
-    verticalBorders: verticalRules ? solid(ruleWidth, black) : noBorder,
+    verticalBorders: verticalRules ? solid(lineWidth, black) : noBorder,
     horizontalBorders: (row, count) =>
-      hasRule(row, count) ? solid(ruleWidth, black) : noBorder,
+      hasRule(row, count) ? solid(lineWidth, black) : noBorder,
     textStyle: (row, column) => ({
       ...cellTextStyle,
       align: md.rows[row]?.[column]?.align ?? "left",

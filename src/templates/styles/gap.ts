@@ -20,15 +20,11 @@ const headingGaps = (type: "h2" | "h3" | "h4"): Gap[] => {
   ];
 };
 
-// リストの項目間のギャップ（入れ子の深さによらず一定）
 const listItems = ["li1", "li2", "li3", "ol1", "ol2", "ol3"];
 const listGaps: Gap[] = listItems.flatMap((before) =>
   listItems.map((after): Gap => [before, after, 2]),
 );
 
-/**
- * 同じ位置（上端・下端）に置かれたフロートの間のギャップ．
- */
 const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
   ["figure", "table"].flatMap((before) =>
     ["figure", "table"].map(
@@ -74,7 +70,6 @@ export const gaps: Gap[] = [
   ["fallback", "list", envBefore],
   ["list", "fallback", envAfter + leading],
   ["list", "list", envAfter],
-
   ...listGaps,
 
   // コードブロック

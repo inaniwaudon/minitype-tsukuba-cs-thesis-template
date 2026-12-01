@@ -1,10 +1,13 @@
 import {
+  type BlockStyleRecord,
+  type CommandStyleRecord,
   command,
   type DocumentStyle,
   gray,
   hbox,
   type InlineOrExtender,
   type ListStyle,
+  pageSizeToSize,
   physical,
   pt,
   ratio,
@@ -22,28 +25,20 @@ import { gaps } from "./gap.js";
 
 type Metrics = { size: number; lineHeight: number };
 
-// ------
-// 単位
-// ------
-
 export const black = gray(0);
+export const lineWidth = 0.15;
 
 // ------
 // 版面
 // ------
 
 /**
- * A4 の用紙寸法（mm）．
- */
-const paper = { width: 210, height: 297 };
-
-/**
  * 版面の幅（全角 41 文字分）．
- * 文字幅の合計との浮動小数点の誤差で 41 文字目が溢れないよう，わずかな余裕を加える．
  */
 export const textWidth = 41 * fontSizes.base.size + 1e-6;
 
-export const textLeft = (paper.width - textWidth) / 2;
+const paperSize = pageSizeToSize("A4");
+export const horizontalPadding = (paperSize.width - textWidth) / 2;
 export const textTop = 38;
 export const textHeight = 210;
 
@@ -94,28 +89,20 @@ const h4Style = headingStyle(fontSizes.base, fontSizes.base.lineHeight * 2);
 export const captionStyle: Partial<TextStyle> = {
   ...paragraphStyle,
   firstIndent: 0,
-  // LaTeX の \@makecaption と同様に，1 行に収まる場合は中央揃えとする．
   align: (_, lineCount) => (lineCount === 1 ? "center" : "justify"),
 };
 
 // ------
-// リスト（itemize，enumerate）
+// リスト
 // ------
 
-/**
- * 欧文 1em（10.95pt）．
- */
-export const latinEm = 3.87;
+export const leftMargins = [
+  2.5 * fontSizes.base.size,
+  2.2 * fontSizes.base.size,
+  1.9 * fontSizes.base.size,
+];
 
-/**
- * \leftmargini–iii（jreport，11pt，1 段組）．
- */
-export const leftMargins = [2.5 * latinEm, 2.2 * latinEm, 1.87 * latinEm];
-
-/**
- * \labelsep．
- */
-export const labelSep = 0.5 * latinEm;
+export const labelSep = 0.5 * fontSizes.base.size;
 
 /**
  * 数値をアルファベット（小文字）に変換する．
@@ -154,18 +141,12 @@ export const toRoman = (value: number) => {
   return result;
 };
 
-/**
- * \labelitemi–iii（\textbullet，\textendash，\textasteriskcentered）．
- */
 const itemLabels: InlineOrExtender[] = [
   command("∙", { style: { font: mathSymbolFont } }),
   command("–", { style: { font: gothicFont } }),
   command("∗", { style: { font: mathSymbolFont } }),
 ];
 
-/**
- * \labelenumi–iii（1.，(a)，i.）のラベルを返す．
- */
 const enumLabel = (level: number, index: number) => {
   return level === 0
     ? `${index}.`
@@ -185,6 +166,7 @@ const listStyle = (
   const indent = leftMargins
     .slice(0, level + 1)
     .reduce((sum, margin) => sum + margin, 0);
+
   return {
     ...paragraphStyle,
     indent,
@@ -203,50 +185,52 @@ const listStyle = (
   };
 };
 
+const blockStyle: BlockStyleRecord = {
+  paragraph: paragraphStyle,
+  h1: h1Style,
+  h2: h2Style,
+  h3: h3Style,
+  h4: h4Style,
+  caption: captionStyle,
+  li1: listStyle(0, false),
+  li2: listStyle(1, false),
+  li3: listStyle(2, false),
+  ol1: listStyle(0, true),
+  ol2: listStyle(1, true),
+  ol3: listStyle(2, true),
+  code: {
+    ...paragraphStyle,
+    font: ttFont,
+    firstIndent: 0,
+    align: "left",
+  },
+  footnote: {
+    ...paragraphStyle,
+    size: pt(9),
+    lineHeight: pt(11),
+    indent: 6,
+    firstIndent: -6,
+    separatorWidth: ratio(0.4),
+    separatorLineWidth: lineWidth,
+    separatorOffset: 1,
+  },
+};
+
+const commandStyle: CommandStyleRecord = {
+  b: { font: gothicFont },
+  em: { font: italicFont },
+  c: { font: ttFont },
+};
+
 export const documentStyle: Partial<DocumentStyle> = {
   size: "A4",
   padding: physical(
     textTop,
-    paper.width - textLeft - textWidth,
-    paper.height - textTop - textHeight,
-    textLeft,
+    horizontalPadding,
+    paperSize.height - textTop - textHeight,
+    horizontalPadding,
   ),
-  block: {
-    paragraph: paragraphStyle,
-    h1: h1Style,
-    h2: h2Style,
-    h3: h3Style,
-    h4: h4Style,
-    caption: captionStyle,
-    li1: listStyle(0, false),
-    li2: listStyle(1, false),
-    li3: listStyle(2, false),
-    ol1: listStyle(0, true),
-    ol2: listStyle(1, true),
-    ol3: listStyle(2, true),
-    // verbatim 環境（タイプライタ体，本文と同じ行送り）
-    code: {
-      ...paragraphStyle,
-      font: ttFont,
-      firstIndent: 0,
-      align: "left",
-    },
-    // 脚注（\footnotesize：9pt，行送り 11pt）
-    footnote: {
-      ...paragraphStyle,
-      size: pt(9),
-      lineHeight: pt(11),
-      indent: 6,
-      firstIndent: -6,
-      separatorWidth: ratio(0.4),
-      separatorLineWidth: 0.15,
-      separatorOffset: 1,
-    },
-  },
-  command: {
-    b: { font: gothicFont },
-    em: { font: italicFont },
-    c: { font: ttFont },
-  },
+  block: blockStyle,
+  command: commandStyle,
   gaps,
 };

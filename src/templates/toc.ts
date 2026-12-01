@@ -18,7 +18,7 @@ import {
 } from "./frontmatter.js";
 import { fontSizes, gothicFont, minchoFont } from "./styles/font.js";
 import { chapterAfter } from "./styles/gap.js";
-import { latinEm, paragraphStyle } from "./styles/index.js";
+import { paragraphStyle } from "./styles/index.js";
 
 /**
  * 目次のエントリ．
@@ -46,7 +46,7 @@ export type LofEntry = {
 /**
  * \@pnumwidth（1.55em）．
  */
-const pnumWidth = 1.55 * latinEm;
+const pnumWidth = 1.55 * fontSizes.base.size;
 /**
  * 章の番号の幅（4zw）．
  */
@@ -123,7 +123,7 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
     const previous = blocks.at(-1);
     if (entry.level === 1) {
       // \addvspace{1.0em}
-      blocks.push(vspace(i === 0 ? chapterAfter : latinEm));
+      blocks.push(vspace(i === 0 ? chapterAfter : fontSizes.base.size));
       blocks.push(
         p(
           [
@@ -156,8 +156,8 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
       }
       const [indent, numWidth] =
         entry.level === 2
-          ? [1.5 * latinEm, 2.3 * latinEm]
-          : [3.8 * latinEm, 3.2 * latinEm];
+          ? [1.5 * fontSizes.base.size, 2.3 * fontSizes.base.size]
+          : [3.8 * fontSizes.base.size, 3.2 * fontSizes.base.size];
       blocks.push(
         dottedLine(
           indent,
@@ -192,8 +192,8 @@ const listOfFloats = (
     }
     blocks.push(
       dottedLine(
-        1.5 * latinEm,
-        2.3 * latinEm,
+        1.5 * fontSizes.base.size,
+        2.3 * fontSizes.base.size,
         [ref(entry.label)],
         entry.inlines,
         entry.label,
