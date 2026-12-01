@@ -8,11 +8,11 @@ import {
   type InlineOrExtender,
   type LabelMap,
   p,
-  pt,
   type TextStyle,
   vspace,
 } from "@minitype/minitype";
 import { thesis } from "../info.js";
+import { fontSizes, gothicFont } from "./styles/font.js";
 import {
   chapterTop,
   h1Style,
@@ -22,8 +22,7 @@ import {
   textTop,
   textWidth,
   toRoman,
-} from "./style.js";
-import { gothicFont, sizes } from "./styles/font.js";
+} from "./styles/index.js";
 import { tpt } from "./styles/utils.js";
 
 /** 本文の先頭ブロックの ID．本文のページ番号はこのブロックのページを 1 とする． */
@@ -46,26 +45,26 @@ export const sectionNumber = (number: number[], appendix: boolean) =>
 // ------
 
 /**
- * 表紙の各行の位置（実測値，PDF の pt）．
+ * 表紙の各行の位置（実測値）．
  * header はページの上端から 1 行目の上端まで，それ以外は前の行の下端から次の行の上端までの空き．
  */
 const coverSpaces = {
   /** 「筑波大学大学院博士課程」 */
-  header: 145.69,
+  header: 51.4,
   /** 見出し 3 行の間（\vspace{5mm} を含む） */
-  headerGap: 8.69,
+  headerGap: 3.07,
   /** 見出しから題目まで */
-  title: 72.76,
+  title: 25.67,
   /** 題目の最終行から著者名まで */
-  author: 130.68,
+  author: 46.1,
   /** 著者名から学位まで */
-  degree: 6.2,
+  degree: 2.19,
   /** 学位から学位プログラム名まで */
-  program: 6.45,
+  program: 2.28,
   /** 学位プログラム名から指導教員まで */
-  advisor: 20.21,
+  advisor: 7.13,
   /** 指導教員から年月まで */
-  date: 20.21,
+  date: 7.13,
 };
 
 const centered = (
@@ -82,45 +81,41 @@ const centered = (
 
 /** 表紙．版面の幅で中央揃えとする． */
 export const cover = (): Flow => {
-  const { Large, LARGE, huge } = sizes;
+  const { xl, xxl, xxxl } = fontSizes;
   // 題目は \baselineskip 1.5em で組む
-  const titleMetrics = { size: huge.size, lineHeight: tpt(1.5 * 20.74) };
+  const titleMetrics = { size: xxxl.size, lineHeight: tpt(1.5 * 20.74) };
   const titleLines = thesis.title.split("\n");
 
   const blocks: Block[] = [];
-  /** 直前の行から space（PDF の pt）だけ空けて行を置く． */
+  /** 直前の行から space だけ空けて行を置く． */
   const line = (
     space: number,
     metrics: { size: number; lineHeight: number },
     inlines: InlineOrExtender[],
   ) => {
     if (blocks.length > 0) {
-      blocks.push(vspace(pt(space)));
+      blocks.push(vspace(space));
     }
     blocks.push(p([inlines], centered(metrics)));
   };
 
-  line(0, Large, ["筑波大学大学院博士課程"]);
-  line(coverSpaces.headerGap, Large, ["理工情報生命学術院"]);
-  line(coverSpaces.headerGap, Large, ["システム情報工学研究群修士論文"]);
+  line(0, xl, ["筑波大学大学院博士課程"]);
+  line(coverSpaces.headerGap, xl, ["理工情報生命学術院"]);
+  line(coverSpaces.headerGap, xl, ["システム情報工学研究群修士論文"]);
   line(coverSpaces.title, titleMetrics, [
     ...titleLines.flatMap((text, i) => (i === 0 ? [text] : [fbr(), text])),
   ]);
-  line(coverSpaces.author, huge, [thesis.author]);
-  line(coverSpaces.degree, huge, [thesis.degree]);
-  line(coverSpaces.program, LARGE, [`（${thesis.program}学位プログラム）`]);
-  line(coverSpaces.advisor, LARGE, [
-    "指導教員",
-    hbox(em(1), []),
-    thesis.advisor,
-  ]);
-  line(coverSpaces.date, LARGE, [thesis.yearAndMonth]);
+  line(coverSpaces.author, xxxl, [thesis.author]);
+  line(coverSpaces.degree, xxxl, [thesis.degree]);
+  line(coverSpaces.program, xxl, [`（${thesis.program}学位プログラム）`]);
+  line(coverSpaces.advisor, xxl, ["指導教員", hbox(em(1), []), thesis.advisor]);
+  line(coverSpaces.date, xxl, [thesis.yearAndMonth]);
 
   return {
     type: "flow",
     position: "page",
     inlineOffset: textLeft,
-    blockOffset: pt(coverSpaces.header),
+    blockOffset: coverSpaces.header,
     inlineSize: textWidth,
     page: (pageIndex) => pageIndex === 0,
     blocks,
@@ -132,7 +127,7 @@ export const cover = (): Flow => {
 // ------
 
 /** サンプル（概要が 6 行）における「概要」の上端の位置（実測値）． */
-const ABSTRACT_HEADING_TOP = pt(277.19);
+const ABSTRACT_HEADING_TOP = 97.79;
 const ABSTRACT_SAMPLE_LINES = 6;
 
 /**
@@ -147,13 +142,13 @@ export const abstractPage = (
 ): (Block | BlockExtender)[] => {
   const headingTop = Math.max(
     ABSTRACT_HEADING_TOP -
-      ((lineCount - ABSTRACT_SAMPLE_LINES) * sizes.normalsize.lineHeight) / 2,
+      ((lineCount - ABSTRACT_SAMPLE_LINES) * fontSizes.base.lineHeight) / 2,
     textTop,
   );
   return [
     vspace(headingTop - textTop),
     {
-      ...p([["概要"]], centered(sizes.normalsize, { font: gothicFont })),
+      ...p([["概要"]], centered(fontSizes.base, { font: gothicFont })),
       id: "abstract-heading",
     },
     // \vspace{5mm} の後に本文が続く

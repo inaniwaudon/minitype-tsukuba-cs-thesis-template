@@ -135,6 +135,7 @@ export const loadContent = async (): Promise<Content> => {
         name !== PUBLICATIONS_FILE,
     )
     .sort();
+
   const chapters: Blocks[] = [];
   for (const file of files.filter((name) => !APPENDIX_FILE.test(name))) {
     chapters.push(await load(file));
@@ -162,6 +163,7 @@ export const loadContent = async (): Promise<Content> => {
   const lot: LofEntry[] = [];
   // 図目次・表目次で章の区切りを判定するための，本文と付録を通した章の連番
   let chapterSequence = 0;
+
   const collect = (blocks: Blocks, toc: TocEntry[], appendix: boolean) => {
     const counter = [0, 0, 0];
     for (const block of blocks) {
@@ -171,13 +173,16 @@ export const loadContent = async (): Promise<Content> => {
           lines: InlineOrExtender[][];
           id?: string;
         };
+
         if (level <= 3) {
           counter[level - 1]++;
           counter.fill(0, level);
         }
+
         if (level === 1) {
           chapterSequence++;
         }
+
         const number = level <= 3 ? counter.slice(0, level) : undefined;
         // 本文の最初の章見出しは，本文のページ番号の基準とする
         text.id ??= appendix
@@ -185,6 +190,7 @@ export const loadContent = async (): Promise<Content> => {
           : toc.length === 0
             ? MAIN_START
             : `heading-${counter.join("-")}-${toc.length}`;
+
         if (level <= 3) {
           toc.push({
             level: level as 1 | 2 | 3,
@@ -195,6 +201,7 @@ export const loadContent = async (): Promise<Content> => {
           });
         }
       }
+
       const info = components.floatInfo(block);
       if (info) {
         (info.kind === "figure" ? lof : lot).push({

@@ -1,26 +1,26 @@
 import {
   command,
   type DocumentStyle,
-  type Gap,
   gray,
   hbox,
   type InlineOrExtender,
   type ListStyle,
   physical,
-  pt,
   ratio,
   type TextStyle,
 } from "@minitype/minitype";
 import {
+  fontSizes,
   gothicFont,
   italicFont,
-  leading,
   mathSymbolFont,
   minchoFont,
-  sizes,
   ttFont,
 } from "./styles/font.js";
+import { gaps } from "./styles/gap.js";
 import { tpt } from "./styles/utils.js";
+
+type Metrics = { size: number; lineHeight: number };
 
 // ------
 // 単位
@@ -39,27 +39,17 @@ const paper = { width: 210, height: 297 };
  * 版面の幅（全角 41 文字分）．
  * 文字幅の合計との浮動小数点の誤差で 41 文字目が溢れないよう，わずかな余裕を加える．
  */
-export const textWidth = 41 * sizes.normalsize.size + 1e-6;
+export const textWidth = 41 * fontSizes.normalsize.size;
 
-/**
- * 版面の左端．左右の余白が等しくなるよう，版面を用紙の中央に置く．
- * サンプル（1in + \oddsidemargin 0.1in）よりも約 1.15 mm 右に寄る．
- */
 export const textLeft = (paper.width - textWidth) / 2;
+export const textTop = 38;
+export const textHeight = 210;
 
-/** 版面の上端（1in + \topmargin 0in + \headheight 12pt + \headsep 25pt）． */
-export const textTop = pt(72) + tpt(12 + 25);
+/** 章見出しの上端の位置． */
+export const chapterTop = 52;
 
-/** \textheight． */
-export const textHeight = tpt(597);
-
-/** 章見出し（\chapter，\chapter*）の上端の位置（実測値）． */
-export const chapterTop = pt(147.79);
-
-/** ページ番号（ノンブル）の上端の位置（実測値）． */
-export const nombreTop = pt(724.24);
-
-type Metrics = { size: number; lineHeight: number };
+/** ページ番号（ノンブル）の上端の位置． */
+export const nombreTop = 256;
 
 // ------
 // スタイル
@@ -67,9 +57,9 @@ type Metrics = { size: number; lineHeight: number };
 
 export const paragraphStyle: Partial<TextStyle> = {
   font: minchoFont,
-  size: sizes.normalsize.size,
-  lineHeight: sizes.normalsize.lineHeight,
-  firstIndent: sizes.normalsize.size,
+  size: fontSizes.normalsize.size,
+  lineHeight: fontSizes.normalsize.lineHeight,
+  firstIndent: fontSizes.normalsize.size,
   align: "justify",
 };
 
@@ -86,10 +76,19 @@ const headingStyle = (
   needspace,
 });
 
-export const h1Style = headingStyle(sizes.huge, 0);
-const h2Style = headingStyle(sizes.Large, sizes.normalsize.lineHeight * 2);
-const h3Style = headingStyle(sizes.large, sizes.normalsize.lineHeight * 2);
-const h4Style = headingStyle(sizes.normalsize, sizes.normalsize.lineHeight * 2);
+export const h1Style = headingStyle(fontSizes.huge, 0);
+const h2Style = headingStyle(
+  fontSizes.Large,
+  fontSizes.normalsize.lineHeight * 2,
+);
+const h3Style = headingStyle(
+  fontSizes.large,
+  fontSizes.normalsize.lineHeight * 2,
+);
+const h4Style = headingStyle(
+  fontSizes.normalsize,
+  fontSizes.normalsize.lineHeight * 2,
+);
 
 export const captionStyle: Partial<TextStyle> = {
   ...paragraphStyle,
@@ -98,25 +97,12 @@ export const captionStyle: Partial<TextStyle> = {
   align: (_, lineCount) => (lineCount === 1 ? "center" : "justify"),
 };
 
-// 見出し前後の空き．\section 等は前に 1.5\Cvs，後に 0.5\Cvs の空きを入れる．
-const sectionBefore = 1.5 * sizes.normalsize.lineHeight;
-const sectionAfter = 0.5 * sizes.normalsize.lineHeight;
-
-/** 章見出しの後の空き（3\Cvs）． */
-export const chapterAfter = 3 * sizes.normalsize.lineHeight;
-
-const headingGaps = (type: "h2" | "h3" | "h4"): Gap[] => [
-  ["fallback", type, sectionBefore],
-  [type, "fallback", sectionAfter],
-  ["h1", type, chapterAfter],
-];
-
 // ------
 // リスト（itemize，enumerate）
 // ------
 
 /** 欧文 1em（10.95pt）． */
-export const latinEm = tpt(11);
+export const latinEm = 3.87;
 
 /** \leftmargini–iii（jreport，11pt，1 段組）． */
 export const leftMargins = [2.5 * latinEm, 2.2 * latinEm, 1.87 * latinEm];
@@ -196,77 +182,6 @@ const listStyle = (
   };
 };
 
-// リストの前後（\topsep + \partopsep）と項目間（\itemsep + \parsep）の空き
-const listGaps: Gap[] = (() => {
-  const types = [
-    ["li1", "ol1"],
-    ["li2", "ol2"],
-    ["li3", "ol3"],
-  ];
-  const gaps: Gap[] = [];
-  const outerSep = [9, 4.5, 2.5];
-  types.forEach((level, i) => {
-    for (const a of level) {
-      for (const b of level) {
-        gaps.push([a, b, tpt(outerSep[i])]);
-      }
-      // 入れ子のリストの開始（内側の \topsep）と終了
-      for (const b of types[i + 1] ?? []) {
-        gaps.push([a, b, tpt(outerSep[i + 1])]);
-        gaps.push([b, a, tpt(outerSep[i])]);
-      }
-    }
-  });
-  return gaps;
-})();
-
-/** 同じ位置（上端・下端）に置かれたフロートの間（\floatsep 12pt）． */
-const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
-  ["figure", "table"].flatMap((a) =>
-    ["figure", "table"].map(
-      (b): Gap => [`${a}-${placement}`, `${b}-${placement}`, tpt(12)],
-    ),
-  ),
-);
-
-const envBefore = tpt(9);
-const envAfter = tpt(9);
-
-// 本文の段落やキャプションの下端には行間が含まれるため，図表との空きはその分を差し引く．
-const gaps: Gap[] = [
-  ["h1", "fallback", chapterAfter],
-  ...headingGaps("h2"),
-  ...headingGaps("h3"),
-  ...headingGaps("h4"),
-
-  // 説明リスト
-  ["fallback", "description", envBefore],
-  ["description", "fallback", envAfter],
-  // フロートと本文の間（\textfloatsep 20pt minus 4pt）
-  ["table-t", "fallback", tpt(20) + leading],
-  ["figure-t", "fallback", tpt(20)],
-  ...["figure-b", "table-b"].map(
-    (b): Gap => ["fallback", b, tpt(16) - leading],
-  ),
-  ...floatGaps,
-
-  // 本文中の図表（前後に \intextsep 12pt）
-  ...["figure-h", "table-h"].map(
-    (b): Gap => ["fallback", b, tpt(12) - leading],
-  ),
-  ["figure-h", "fallback", tpt(12)],
-  ["table-h", "fallback", tpt(12) + leading],
-  // リスト・verbatim 環境の前後
-  ["fallback", "list", envBefore],
-  ["list", "fallback", envAfter + leading],
-  ["list", "list", envAfter],
-  ["fallback", "code", envBefore],
-  ["code", "fallback", envAfter + leading],
-  ...listGaps,
-  ["h2", "h3", sectionBefore],
-  ["h3", "h4", sectionBefore],
-];
-
 export const documentStyle: Partial<DocumentStyle> = {
   size: "A4",
   padding: physical(
@@ -300,11 +215,11 @@ export const documentStyle: Partial<DocumentStyle> = {
       ...paragraphStyle,
       size: tpt(9),
       lineHeight: tpt(11),
-      indent: tpt(1.8 * 9),
-      firstIndent: -tpt(1.8 * 9),
+      indent: 6,
+      firstIndent: -6,
       separatorWidth: ratio(0.4),
-      separatorLineWidth: tpt(0.4),
-      separatorOffset: tpt(2.6),
+      separatorLineWidth: 0.15,
+      separatorOffset: 1,
     },
   },
   command: {

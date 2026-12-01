@@ -14,9 +14,8 @@ import {
   type ReferenceRecord,
 } from "@minitype/minitype";
 import { publications } from "../info.js";
-import { black, labelSep, latinEm, paragraphStyle } from "./style.js";
 import { italicFont } from "./styles/font.js";
-import { tpt } from "./styles/utils.js";
+import { black, labelSep, latinEm, paragraphStyle } from "./styles/index.js";
 
 // 参考文献を src/references.bib から読み込み，引用順に番号を振る（junsrt.bst 相当）．
 // BibTeX の解析は minitype の parseBibtex（citation-js）に任せ，整形のみを本モジュールで行う．
@@ -29,7 +28,7 @@ const decodeLatex = (text: string) =>
 const isKanji = (text: string) => /[　-ヿ㐀-鿿＀-￯]/.test(text);
 
 /** 著者論文リストで自分の名前に引く下線． */
-const authorUnderline = { width: tpt(0.4), color: black, offset: tpt(1.5) };
+const authorUnderline = { width: 0.15, color: black, offset: 0.5 };
 
 /**
  * 著者名を列挙する（jplain.bst の format.names に相当）．
@@ -280,7 +279,7 @@ export const bibliography = (): Block[] => {
       splitable: true,
       trimTrailingLeading: false,
       // 項目の間に \itemsep（4.5pt）+ \parsep（4.5pt）を空ける
-      gaps: [["paragraph", "paragraph", tpt(9)]],
+      gaps: [["paragraph", "paragraph", 3.15]],
     }),
   ];
 };

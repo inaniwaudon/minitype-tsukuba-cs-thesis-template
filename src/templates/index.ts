@@ -32,8 +32,8 @@ import {
   sectionNumber,
   unnumberedChapter,
 } from "./frontmatter.js";
-import { documentStyle } from "./style.js";
-import { sizes } from "./styles/font.js";
+import { fontSizes } from "./styles/font.js";
+import { documentStyle } from "./styles/index.js";
 import { resolveTableWidths } from "./table.js";
 import { listOfFigures, listOfTables, tableOfContents } from "./toc.js";
 
@@ -296,7 +296,7 @@ const inspect = (
   const byId = new Map(layout.map((label) => [label.id, label]));
   const abstractBody = byId.get("abstract-body");
   const abstractLines = abstractBody?.height
-    ? Math.round(abstractBody.height / sizes.normalsize.lineHeight)
+    ? Math.round(abstractBody.height / fontSizes.base.lineHeight)
     : previous.abstractLines;
 
   const pageOf = (id: string) => byId.get(id)?.pageIndex ?? null;

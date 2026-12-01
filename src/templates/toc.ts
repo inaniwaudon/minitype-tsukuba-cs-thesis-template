@@ -16,9 +16,9 @@ import {
   sectionNumber,
   unnumberedChapter,
 } from "./frontmatter.js";
-import { chapterAfter, latinEm, paragraphStyle } from "./style.js";
-import { gothicFont, minchoFont, sizes } from "./styles/font.js";
-import { tpt } from "./styles/utils.js";
+import { fontSizes, gothicFont, minchoFont } from "./styles/font.js";
+import { chapterAfter } from "./styles/gap.js";
+import { latinEm, paragraphStyle } from "./styles/index.js";
 
 // jreport.cls の \tableofcontents，\listoffigures，\listoftables を再現する．
 
@@ -44,7 +44,7 @@ export type LofEntry = {
 /** \@pnumwidth（1.55em）． */
 const pnumWidth = 1.55 * latinEm;
 /** 章の番号の幅（4zw）． */
-const chapterNumberWidth = 4 * sizes.normalsize.size;
+const chapterNumberWidth = 4 * fontSizes.base.size;
 /** 目次のリーダ．三点リーダを並べる． */
 const LEADER_CHAR = "…";
 
@@ -166,7 +166,7 @@ const listOfFloats = (
       blocks.push(vspace(chapterAfter));
     } else if (entry.chapter !== entries[i - 1].chapter) {
       // 章ごとに \addvspace{10pt}
-      blocks.push(vspace(tpt(10)));
+      blocks.push(vspace(3.51));
     }
     blocks.push(
       dottedLine(

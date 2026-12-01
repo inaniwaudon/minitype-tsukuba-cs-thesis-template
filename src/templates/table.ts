@@ -11,9 +11,8 @@ import {
   type TableStyle,
   type TextStyle,
 } from "@minitype/minitype";
-import { black, documentStyle, paragraphStyle } from "./style.js";
-import { leading, sizes } from "./styles/font.js";
-import { tpt } from "./styles/utils.js";
+import { fontSizes, leading } from "./styles/font.js";
+import { black, documentStyle, paragraphStyle } from "./styles/index.js";
 
 // LaTeX の tabular 環境（c r ... または | c | r | ... | と \hline）を再現する．
 // tabular の列幅は内容の自然幅で決まるため，組版前に minitype で各セルの幅を計測する．
@@ -29,17 +28,17 @@ export type MdTable = {
   rows: MdTableCell[][];
 };
 
-/** \tabcolsep． */
-const tabcolsep = tpt(6);
-/** \arrayrulewidth． */
-const ruleWidth = tpt(0.4);
+/** \tabcolsep（6pt）． */
+const tabcolsep = 2.11;
+/** \arrayrulewidth（0.4pt）． */
+const ruleWidth = 0.14;
 
 /**
  * 行の高さは \arraystretch × \baselineskip とする．
  * 字面が行の中央に来るよう，行間の半分をセルの上のパディングとして与える．
  */
 const cellPaddingTop = leading / 2;
-const cellLineHeight = sizes.normalsize.lineHeight - cellPaddingTop;
+const cellLineHeight = fontSizes.base.lineHeight - cellPaddingTop;
 
 const cellTextStyle: Partial<TextStyle> = {
   ...paragraphStyle,

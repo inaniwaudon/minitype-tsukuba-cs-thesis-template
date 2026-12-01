@@ -26,7 +26,6 @@ const latinSymbols = (font: string) =>
     ]),
   );
 
-/** 本文（明朝＋Times）． */
 export const minchoFont: CompositeFont = {
   default: { font: "HaranoAjiMincho-Regular" },
   latin: { font: "texgyretermes-regular", scale: latinScale },
@@ -36,7 +35,6 @@ export const minchoFont: CompositeFont = {
   },
 };
 
-/** 太字（\bfseries：ゴシック＋Times Bold）． */
 export const gothicFont: CompositeFont = {
   default: { font: "HaranoAjiGothic-Medium" },
   latin: { font: "texgyretermes-bold", scale: latinScale },
@@ -46,7 +44,6 @@ export const gothicFont: CompositeFont = {
   },
 };
 
-/** イタリック体（\em，\it）．和文は明朝のまま組む． */
 export const italicFont: CompositeFont = {
   default: { font: "HaranoAjiMincho-Regular" },
   latin: { font: "texgyretermes-italic", scale: latinScale },
@@ -56,18 +53,14 @@ export const italicFont: CompositeFont = {
   },
 };
 
-/**
- * 等幅（インラインコード，コードブロック：Noto Sans Mono）．
- * Noto Sans Mono は Times よりも x ハイトが大きいため，やや縮小して本文となじませる．
- */
 const monoScale = em(0.95);
+
 export const ttFont: CompositeFont = {
   default: { font: "HaranoAjiMincho-Regular" },
   latin: { font: "NotoSansMono-Regular", scale: monoScale },
   chars: asciiChars("NotoSansMono-Regular", monoScale),
 };
 
-/** 数式記号（逆斜線等）． */
 export const mathSymbolFont: CompositeFont = {
   default: { font: "latinmodern-math", scale: latinScale },
 };
@@ -81,17 +74,15 @@ const fontSize = (size: number, baselineskip: number) => ({
   lineHeight: tpt(baselineskip),
 });
 
-/** jsize11.clo に定義されたフォントサイズ． */
-export const sizes = {
-  normalsize: fontSize(11, 15.5),
+export const fontSizes = {
+  base: fontSize(11, 15.5),
   large: fontSize(12, 17),
-  Large: fontSize(14.4, 21),
-  LARGE: fontSize(17.28, 25),
-  huge: fontSize(20.74, 28),
+  xl: fontSize(14.4, 21),
+  xxl: fontSize(17.3, 25),
+  xxxl: fontSize(20.7, 28),
 };
 
 /**
  * 本文の行間（行送りから字面の高さを除いた部分）．
- * minitype では行の上端が字面の上端となり，行間は字面の下に置かれる．
  */
-export const leading = sizes.normalsize.lineHeight - sizes.normalsize.size;
+export const leading = fontSizes.base.lineHeight - fontSizes.base.size;
