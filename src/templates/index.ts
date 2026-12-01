@@ -272,20 +272,20 @@ const build = async (adjustment: Adjustment) => {
     ...unnumberedChapter("謝辞", "acknowledgments"),
     ...content.acknowledgments,
   ];
-  // 著者論文リスト（publications.mdx がある場合のみ）
-  const publications =
-    content.publications.length > 0
-      ? [
-          ...unnumberedChapter("著者論文リスト", "publications"),
-          ...content.publications,
-          clearpage(),
-        ]
-      : [];
   // 参考文献は本文の評価後（引用の確定後）に生成する
   const references = [
     ...unnumberedChapter("参考文献", "references"),
     ...bibliography(),
   ];
+  // 著者論文リスト（publications.mdx がある場合のみ）
+  const publications =
+    content.publications.length > 0
+      ? [
+          clearpage(),
+          ...unnumberedChapter("著者論文リスト", "publications"),
+          ...content.publications,
+        ]
+      : [];
 
   const toc = [
     ...content.toc,
@@ -294,14 +294,14 @@ const build = async (adjustment: Adjustment) => {
       id: "acknowledgments",
       inlines: ["謝辞"],
     },
-    ...(content.publications.length > 0
-      ? [{ level: 1 as const, id: "publications", inlines: ["著者論文リスト"] }]
-      : []),
     {
       level: 1 as const,
       id: "references",
       inlines: ["参考文献"],
     },
+    ...(content.publications.length > 0
+      ? [{ level: 1 as const, id: "publications", inlines: ["著者論文リスト"] }]
+      : []),
     ...content.appendixToc,
   ];
 
@@ -340,8 +340,8 @@ const build = async (adjustment: Adjustment) => {
         ...chapters.flatMap(chapterBody),
         ...acknowledgments,
         clearpage(),
-        ...publications,
         ...references,
+        ...publications,
       ],
     },
   ];

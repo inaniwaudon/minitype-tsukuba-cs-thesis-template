@@ -16,19 +16,20 @@
 
 ## 本体
 
-本文は `src/chapters/` 配下の MDX ファイルに記述する．
+本文は `src/chapters/` 配下の MDX ファイルに Markdown 記法にて記述する．
 概要，謝辞，著者論文リスト，および付録以外のファイルは本文の章として扱われ，ファイル名順に連結される．
-論文は，以下の順番で構成される．
+論文は，以下の順番にて構成される．
 
-- `abstract.mdx`（概要）
-- `01-introduction.mdx`（第1章）
-- `02-format.mdx`（第2章）
-- ……
-- `acknowledgments.mdx`（謝辞）
-- `publications.mdx`（著者論文リスト）
-- 参考文献（`src/references.bib` から自動で作成される）
-- `99a-example.mdx`（付録A）
-- `99b-data.mdx`（付録B）
+1. `abstract.mdx`（概要）
+2. `01-introduction.mdx`（第1章）
+3. `02-format.mdx`（第2章）
+4. ……（後続の章）
+5. `acknowledgments.mdx`（謝辞）
+6. 参考文献（`src/references.bib` から自動生成される）
+7. `publications.mdx`（著者論文リスト）
+8. `99a-example.mdx`（付録A）
+9. `99b-data.mdx`（付録B）
+10. ……（後続の付録）
 
 不要な章は削除して構わない．
 章を増やす場合には，`03-name.mdx` のようにファイルを追加する．
@@ -36,10 +37,10 @@
 
 ### 見出し，段落
 
-見出しは<Autoref label="table:heading" />の記法を用いて記述する．
+見出しは<Autoref label="tab:heading" />の記法を用いて記述する．
 目次には章，節，および小節が掲載される．
 
-<Table caption="見出しの記述方法" label="table:heading">
+<Table caption="見出しの記述方法" label="tab:heading">
 | MDX | 説明 | 番号 |
 | --- | --- | --- |
 | `# 見出し` | 章（chapter） | 第 1 章 |
@@ -55,7 +56,8 @@
 
 ### 垂直方向のスペース，改ページ
 
-垂直方向にスペースを空けたい場合には `<Addvspace space={4} />` 要素（`space` は mm 単位）を記述する（この段落と次の段落との間には 4 mm のスペースが挿入されている）．
+垂直方向にスペースを空けたい場合には `<Addvspace space={4} />` のように記述する（`space` は mm 単位）．
+この文書でも，この段落と次の段落との間には 4 mm のスペースが挿入されている．
 
 <Addvspace space={4} />
 
@@ -114,20 +116,20 @@
 
 ### 図表
 
+図および表の例を<Autoref label="fig:sample" />，<Autoref label="tab:fundamental_data_type" />にそれぞれ示す．
 図表は以下の通りに組版される．
 
 - 図表は水平中央に配置される．
 - 図のキャプションは下に，表のキャプションは上に配置される．
 - 図表のキャプションは，図目次および表目次に掲載される．
 
-<Autoref label="table:fundamental_data_type" />と<Autoref label="figure:sample" />はそれぞれ表と図の例である．
-図表またはソースコードを参照する際には，`label` 属性に指定したラベルを `Autoref` 要素で指定する（例：`<Autoref label="figure:sample" />`）．
+図表またはソースコードを参照する際には，`label` 属性に指定したラベルを `Autoref` 要素で指定する（例：`<Autoref label="fig:sample" />`）．
 ラベルは文書全体で重複しないように付ける．
-「図」「表」「ソースコード」を付けずに番号のみを出力する場合には，`Ref` 要素を用いる（例：`図<Ref label="figure:sample" />` → 図<Ref label="figure:sample" />）．
+「図」「表」「ソースコード」を付けずに番号のみを出力する場合には，`Ref` 要素を用いる（例：`図<Ref label="fig:sample" />` → 図<Ref label="fig:sample" />）．
 
-<Figure src="assets/sample.pdf" width="3cm" caption="図の例" label="figure:sample" place="b" />
+<Figure src="assets/sample.pdf" width="3cm" caption="図の例" label="fig:sample" place="b" />
 
-<Table caption="表の例" label="table:fundamental_data_type" place="t" columns="crrrr">
+<Table caption="表の例" label="tab:fundamental_data_type" place="t" columns="crrrr">
 | 年度 | 1年次 | 2年次 | 3年次 | 4年次 |
 | --- | --- | --- | --- | --- |
 | 1995 | 85 | 92 | 86 | 88 |
@@ -139,9 +141,9 @@
 図表はフロートとして扱われ，`place` 属性で配置位置を指定する．
 指定可能な値は以下の通りである．
 
-- `t`：ページの上端に配置．
-- `b`：ページの下端に配置．
-- `h`（既定値）：記述した位置にそのまま配置．ページに収まらない場合には，次のページに送られる．
+- `t`：ページの上端に配置する．
+- `b`：ページの下端に配置する．
+- `h`（既定値）：記述した位置にそのまま配置する．ページに収まらない場合には，次のページに送られる．
 
 `t` および `b` を指定した図表は，以下の規則に従って配置される．
 
@@ -156,11 +158,11 @@
 
 図の幅は `width` 属性で指定する．
 高さは画像の縦横比に従って自動で決定される．
-指定可能な値は<Autoref label="table:figure_width" />の通りである．
+指定可能な値は<Autoref label="tab:figure_width" />の通りである．
 `width` を省略した場合には本文幅（`100%`）となる．
 単位のない数値は指定できない．
 
-<Table caption="図の幅の指定方法" label="table:figure_width">
+<Table caption="図の幅の指定方法" label="tab:figure_width">
 | 指定例 | 説明 |
 | --- | --- |
 | `3cm` | センチメートル |
@@ -184,7 +186,7 @@
 `columns` 属性の指定方法を以下に示す．
 
 - `l`，`c`，`r`：左揃え，中央揃え，右揃えの列．列幅は自然幅．
-- `lp{3cm}`，`cp{3cm}`，`rp{3cm}`：列の内容の幅を指定した左揃え，中央揃え，右揃えの列．幅は図と同様の値（<Autoref label="table:figure_width" />）にて指定する．収まらない文字列は折り返される．
+- `lp{3cm}`，`cp{3cm}`，`rp{3cm}`：列の内容の幅を指定した左揃え，中央揃え，右揃えの列．幅は図と同様の値（<Autoref label="tab:figure_width" />）にて指定する．収まらない文字列は折り返される．
 - `|`：縦罫線．`||` とすると二重線になる．
 - `columns` 属性に記述する列は表の列数より少なくてもよい．省略した列は左揃えかつ自然幅となる．
 
@@ -194,10 +196,10 @@
 - `| === |` とすると二重線になる．
 - 罫線行が 1 つでも存在する場合，既定の横罫線は引かれず，罫線行を挿入した位置にのみ横罫線が引かれる．
 
-<Autoref label="table:rules" />は以下のように記述している．
+<Autoref label="tab:rules" />は以下のように記述している．
 
 ```
-<Table caption="罫線を指定した表の例" label="table:rules" columns="l|r|r">
+<Table caption="罫線を指定した表の例" label="tab:rules" columns="l|r|r">
 | --- | --- | --- |
 | 手法 | 精度 | 時間（秒） |
 | === | === | === |
@@ -207,7 +209,7 @@
 </Table>
 ```
 
-<Table caption="罫線を指定した表の例" label="table:rules" columns="l|r|r">
+<Table caption="罫線を指定した表の例" label="tab:rules" columns="l|r|r">
 | --- | --- | --- |
 | 手法 | 精度 | 時間（秒） |
 | === | === | === |
@@ -268,7 +270,7 @@ $$
 
 ## 著者論文リスト
 
-`src/chapters/publications.mdx` を置くと，謝辞の後に著者論文リストが掲載される．
+`src/chapters/publications.mdx` を置くと，参考文献の後に著者論文リストが掲載される．
 不要な場合には `publications.mdx` を削除する．
 
 本リストは以下のように指定する．
@@ -285,5 +287,5 @@ $$
 
 ## 付録
 
-`99a-`，`99b-`，... で始まるファイルは付録として扱われ，参考文献の後に置かれる．
+`99a-`，`99b-`，... で始まるファイルは付録として扱われ，参考文献，著者論文リストに次いで掲載される．
 詳細は付録 A を参照のこと．

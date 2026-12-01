@@ -24,7 +24,7 @@ export const thesis = {
   /** 指導教員名． */
   advisor: "〇〇 〇〇",
   /** 年月． */
-  yearAndMonth: "2026年3月",
+  yearAndMonth: "2027年3月",
 };
 
 /**

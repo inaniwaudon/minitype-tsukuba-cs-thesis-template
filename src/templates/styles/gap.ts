@@ -1,7 +1,7 @@
 import type { Gap } from "@minitype/minitype";
 import { fontSizes, leading } from "./font.js";
 
-const sectionBefore = 1.5 * fontSizes.base.lineHeight;
+const sectionBefore = 2 * fontSizes.base.lineHeight;
 const sectionAfter = 0.5 * fontSizes.base.lineHeight;
 
 const envBefore = 6;
