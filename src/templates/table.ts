@@ -318,10 +318,11 @@ export const createTable = (
       rows.map((row) =>
         row.map((mdCell, j) =>
           // セルの末尾の行送りが削られないよう，ボックスで包む
+          // 表自体が分割されないため，セルは分割可能として minitype の配置の試行（入れ子ごとに倍増）を省く
           cell(
             box(
               [p([mdCell.inlines], { ...cellTextStyle, align: alignOf(j) })],
-              { trimTrailingLeading: false },
+              { trimTrailingLeading: false, splitable: true },
             ),
           ),
         ),
@@ -331,10 +332,12 @@ export const createTable = (
     label,
   };
   // 列幅を固定した表は版面の中央に配置されないため，ボックスで中央に寄せる
+  // 分割の可否は外側のフロートのボックスで決まるため，分割可能として配置の試行を省く
   const wrapper = box([tableBlock], {
     align: "center",
     inlineSize: 10,
     gapRole: "table",
+    splitable: true,
   });
   pendingTables.push({ table: tableBlock, wrapper, rows, columns });
   return wrapper;

@@ -4,6 +4,8 @@
 
 本テンプレートは，公式に配布されている[作成要領及び記載例](https://www.sie.tsukuba.ac.jp/wp2/wp-content/uploads/All_M_sample_aft2020_jp.pdf)，ならびに [LaTeX サンプル](https://www.sie.tsukuba.ac.jp/wp2/wp-content/uploads/1-2_M_tex_2020_jp.zip)に概ね準拠するよう作成されています．
 
+[組版サンプル（thesis.pdf）](thesis.pdf)
+
 ## 使用方法
 
 git clone して，clone したディレクトリを開きます．
@@ -65,7 +67,7 @@ src/
 ## 執筆方法
 
 表紙，見出し，図表，参考文献，著者論文リスト，付録等の記述方法は，サンプルの第 2 章「形式」（[src/chapters/02-format.mdx](src/chapters/02-format.mdx)）および付録 A（[src/chapters/99a-example.mdx](src/chapters/99a-example.mdx)）に記載されています．
-コンパイルされた PDF 文書である `thesis.pdf` もあわせて参照してください．
+コンパイルされた PDF 文書である [thesis.pdf](thesis.pdf) もあわせて参照してください．
 
 ## FAQ
 
