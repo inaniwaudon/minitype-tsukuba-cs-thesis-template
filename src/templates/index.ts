@@ -111,7 +111,9 @@ const options: MiniTypeOptions = {
 
 type Blocks = (Block | BlockExtender)[];
 
-/** 組版結果から得られる，次の組版で用いる調整情報． */
+/**
+ * 組版結果から得られる，次の組版で用いる調整情報．
+ */
 type Adjustment = {
   /** 概要の本文の行数． */
   abstractLines: number;
@@ -119,7 +121,9 @@ type Adjustment = {
   floatMoves: Map<string, string>;
 };
 
-/** 章の本文のブロックに ID を振る．フロートの移動先の指定に用いる． */
+/**
+ * 章の本文のブロックに ID を振る．フロートの移動先の指定に用いる．
+ */
 const assignIds = (chapters: Blocks[]) => {
   chapters.forEach((blocks, i) => {
     blocks.forEach((block, j) => {
@@ -133,11 +137,18 @@ const assignIds = (chapters: Blocks[]) => {
   });
 };
 
-const floatId = (label: string) => `float-${label}`;
+/**
+ * フロートのブロックの ID を返す．
+ */
+const floatId = (label: string) => {
+  return `float-${label}`;
+};
 
-/** フロートの移動を適用する． */
-const applyFloatMoves = (chapters: Blocks[], moves: Map<string, string>) =>
-  chapters.map((blocks) => {
+/**
+ * フロートの移動を適用する．
+ */
+const applyFloatMoves = (chapters: Blocks[], moves: Map<string, string>) => {
+  return chapters.map((blocks) => {
     const isMoved = (block: Block | BlockExtender) => {
       const info = floatInfo(block);
       return info !== undefined && moves.has(info.label);
@@ -155,7 +166,9 @@ const applyFloatMoves = (chapters: Blocks[], moves: Map<string, string>) =>
           progressed = true;
           return false;
         }
-        const index = moved.findIndex((b) => (b as Block).id === target);
+        const index = moved.findIndex(
+          (candidate) => (candidate as Block).id === target,
+        );
         if (index < 0) {
           return true;
         }
@@ -170,12 +183,16 @@ const applyFloatMoves = (chapters: Blocks[], moves: Map<string, string>) =>
       const previous = blocks
         .slice(0, original)
         .reverse()
-        .find((b) => moved.includes(b));
+        .find((candidate) => moved.includes(candidate));
       moved.splice(previous ? moved.indexOf(previous) + 1 : 0, 0, block);
     }
     return moved;
   });
+};
 
+/**
+ * 調整情報をもとに文書を構築する．
+ */
 const build = async (adjustment: Adjustment) => {
   const content: Content = await loadContent();
   // 本文と付録の章をまとめて扱い，ブロックの ID が重複しないようにする
@@ -350,10 +367,10 @@ const inspect = (
         return;
       }
       // 次のページ以降から始まる最初のブロックの直前に移動する
-      const next = blocks.slice(i + 1).find((b) => {
-        const id = (b as Block).id;
-        const p = id ? pageOf(id) : null;
-        return p !== null && p > page;
+      const next = blocks.slice(i + 1).find((candidate) => {
+        const id = (candidate as Block).id;
+        const candidatePage = id ? pageOf(id) : null;
+        return candidatePage !== null && candidatePage > page;
       });
       floatMoves.set(info.label, (next as Block | undefined)?.id ?? "end");
     });
@@ -361,12 +378,22 @@ const inspect = (
   return { abstractLines, floatMoves };
 };
 
-const sameAdjustment = (a: Adjustment, b: Adjustment) =>
-  a.abstractLines === b.abstractLines &&
-  a.floatMoves.size === b.floatMoves.size &&
-  [...a.floatMoves].every(([key, value]) => b.floatMoves.get(key) === value);
+/**
+ * 2 つの調整情報が等しいかどうかを判定する．
+ */
+const sameAdjustment = (current: Adjustment, next: Adjustment) => {
+  return (
+    current.abstractLines === next.abstractLines &&
+    current.floatMoves.size === next.floatMoves.size &&
+    [...current.floatMoves].every(
+      ([key, value]) => next.floatMoves.get(key) === value,
+    )
+  );
+};
 
-/** 調整情報が変化しなくなるまで組版を繰り返す． */
+/**
+ * 調整情報が変化しなくなるまで組版を繰り返す．
+ */
 const typeset = async () => {
   let adjustment: Adjustment = { abstractLines: 6, floatMoves: new Map() };
   for (let pass = 0; ; pass++) {

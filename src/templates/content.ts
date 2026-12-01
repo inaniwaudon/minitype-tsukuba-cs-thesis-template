@@ -22,7 +22,9 @@ import type { LofEntry, TocEntry } from "./toc.js";
 
 const srcDir = new URL("../", import.meta.url);
 
-/** MDX ファイルで使用できるコンポーネント． */
+/**
+ * MDX ファイルで使用できるコンポーネント．
+ */
 const mdxComponents = {
   Cite: components.Cite,
   Description: components.Description,
@@ -30,7 +32,7 @@ const mdxComponents = {
   Publications: components.Publications,
   TableFloat: components.TableFloat,
   ...components.mdTableComponents,
-  // 区切り線（---- 等）は改ページとする（LaTeX の \newpage に相当）
+  // 区切り線（---- 等）は改ページとする
   hr: newpage,
   // URL は本文と同じ書体で組む（LaTeX で URL をそのまま記述した場合と同様）．
   // remark-gfm の脚注参照は脚注番号に変換し，脚注からの戻りリンクは除去する．
@@ -63,9 +65,12 @@ const mdxComponents = {
 type Blocks = (Block | BlockExtender)[];
 type MdxOptions = NonNullable<Parameters<typeof evaluateMdxFile>[1]>;
 
+/**
+ * MDX ファイルを評価し，ブロックの配列を返す．
+ */
 const evaluate = async (path: string) => {
   const { blocks } = await evaluateMdxFile(path, {
-    // 独自のラッパー（表のセル等）を返すコンポーネントを含むため，型を変換して渡す
+    // 独自のラッパ（表のセル等）を返すコンポーネントを含むため，型を変換して渡す
     components: {
       ...mdxComponents,
       code: components.Code,
@@ -93,19 +98,29 @@ export type Content = {
   lot: LofEntry[];
 };
 
+/**
+ * ブロックが見出し（h1–h4）かどうかを判定する．
+ */
 const isHeading = (
   block: unknown,
-): block is Block & { type: "text"; textType: string } =>
-  typeof block === "object" &&
-  block !== null &&
-  (block as Block).type === "text" &&
-  /^h[1-4]$/.test((block as { textType: string }).textType);
+): block is Block & { type: "text"; textType: string } => {
+  return (
+    typeof block === "object" &&
+    block !== null &&
+    (block as Block).type === "text" &&
+    /^h[1-4]$/.test((block as { textType: string }).textType)
+  );
+};
 
-/** 概要・謝辞・著者論文リストとして扱う，src/chapters 内のファイル名． */
+/**
+ * 概要・謝辞・著者論文リストとして扱う，src/chapters 内のファイル名．
+ */
 const ABSTRACT_FILE = "abstract.mdx";
 const ACKNOWLEDGMENTS_FILE = "acknowledgments.mdx";
 const PUBLICATIONS_FILE = "publications.mdx";
-/** 付録として扱う，src/chapters 内のファイル名（99a-xxx.mdx，99b-xxx.mdx，...）． */
+/**
+ * 付録として扱う，src/chapters 内のファイル名（99a-xxx.mdx，99b-xxx.mdx，...）．
+ */
 const APPENDIX_FILE = /^99[a-z]-/;
 
 /**

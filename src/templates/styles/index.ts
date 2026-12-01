@@ -6,6 +6,7 @@ import {
   type InlineOrExtender,
   type ListStyle,
   physical,
+  pt,
   ratio,
   type TextStyle,
 } from "@minitype/minitype";
@@ -18,7 +19,6 @@ import {
   ttFont,
 } from "./font.js";
 import { gaps } from "./gap.js";
-import { tpt } from "./utils.js";
 
 type Metrics = { size: number; lineHeight: number };
 
@@ -32,23 +32,29 @@ export const black = gray(0);
 // 版面
 // ------
 
-/** A4 の用紙寸法（mm）． */
+/**
+ * A4 の用紙寸法（mm）．
+ */
 const paper = { width: 210, height: 297 };
 
 /**
  * 版面の幅（全角 41 文字分）．
  * 文字幅の合計との浮動小数点の誤差で 41 文字目が溢れないよう，わずかな余裕を加える．
  */
-export const textWidth = 41 * fontSizes.base.size;
+export const textWidth = 41 * fontSizes.base.size + 1e-6;
 
 export const textLeft = (paper.width - textWidth) / 2;
 export const textTop = 38;
 export const textHeight = 210;
 
-/** 章見出しの上端の位置． */
+/**
+ * 章見出しの上端の位置．
+ */
 export const chapterTop = 52;
 
-/** ページ番号（ノンブル）の上端の位置． */
+/**
+ * ページ番号（ノンブル）の上端の位置．
+ */
 export const nombreTop = 256;
 
 // ------
@@ -63,18 +69,22 @@ export const paragraphStyle: Partial<TextStyle> = {
   align: "justify",
 };
 
-/** 見出しのスタイル． */
+/**
+ * 見出しのスタイルを返す．
+ */
 const headingStyle = (
   metrics: Metrics,
   needspace: number,
-): Partial<TextStyle> => ({
-  font: gothicFont,
-  size: metrics.size,
-  lineHeight: metrics.lineHeight,
-  firstIndent: 0,
-  align: "left",
-  needspace,
-});
+): Partial<TextStyle> => {
+  return {
+    font: gothicFont,
+    size: metrics.size,
+    lineHeight: metrics.lineHeight,
+    firstIndent: 0,
+    align: "left",
+    needspace,
+  };
+};
 
 export const h1Style = headingStyle(fontSizes.xxxl, 0);
 const h2Style = headingStyle(fontSizes.xl, fontSizes.base.lineHeight * 2);
@@ -92,18 +102,31 @@ export const captionStyle: Partial<TextStyle> = {
 // リスト（itemize，enumerate）
 // ------
 
-/** 欧文 1em（10.95pt）． */
+/**
+ * 欧文 1em（10.95pt）．
+ */
 export const latinEm = 3.87;
 
-/** \leftmargini–iii（jreport，11pt，1 段組）． */
+/**
+ * \leftmargini–iii（jreport，11pt，1 段組）．
+ */
 export const leftMargins = [2.5 * latinEm, 2.2 * latinEm, 1.87 * latinEm];
 
-/** \labelsep． */
+/**
+ * \labelsep．
+ */
 export const labelSep = 0.5 * latinEm;
 
-const toAlpha = (n: number) => String.fromCharCode(0x60 + n);
+/**
+ * 数値をアルファベット（小文字）に変換する．
+ */
+const toAlpha = (value: number) => {
+  return String.fromCharCode(0x60 + value);
+};
 
-/** ローマ数字（小文字）． */
+/**
+ * 数値をローマ数字（小文字）に変換する．
+ */
 export const toRoman = (value: number) => {
   const numerals: [number, string][] = [
     [1000, "m"],
@@ -131,14 +154,18 @@ export const toRoman = (value: number) => {
   return result;
 };
 
-/** \labelitemi–iii（\textbullet，\textendash，\textasteriskcentered）． */
+/**
+ * \labelitemi–iii（\textbullet，\textendash，\textasteriskcentered）．
+ */
 const itemLabels: InlineOrExtender[] = [
   command("∙", { style: { font: mathSymbolFont } }),
   command("–", { style: { font: gothicFont } }),
   command("∗", { style: { font: mathSymbolFont } }),
 ];
 
-/** \labelenumi–iii（1.，(a)，i.）． */
+/**
+ * \labelenumi–iii（1.，(a)，i.）のラベルを返す．
+ */
 const enumLabel = (level: number, index: number) => {
   return level === 0
     ? `${index}.`
@@ -148,13 +175,16 @@ const enumLabel = (level: number, index: number) => {
 };
 
 /**
- * リストの項目のスタイル．LaTeX と同様に，ラベルを \leftmargin − \labelsep の位置で右揃えとする．
+ * リストの項目のスタイルを返す．
+ * LaTeX と同様に，ラベルを \leftmargin − \labelsep の位置で右揃えとする．
  */
 const listStyle = (
   level: number,
   ordered: boolean,
 ): Partial<TextStyle & ListStyle> => {
-  const indent = leftMargins.slice(0, level + 1).reduce((sum, m) => sum + m, 0);
+  const indent = leftMargins
+    .slice(0, level + 1)
+    .reduce((sum, margin) => sum + margin, 0);
   return {
     ...paragraphStyle,
     indent,
@@ -204,8 +234,8 @@ export const documentStyle: Partial<DocumentStyle> = {
     // 脚注（\footnotesize：9pt，行送り 11pt）
     footnote: {
       ...paragraphStyle,
-      size: tpt(9),
-      lineHeight: tpt(11),
+      size: pt(9),
+      lineHeight: pt(11),
       indent: 6,
       firstIndent: -6,
       separatorWidth: ratio(0.4),

@@ -20,14 +20,23 @@ import { black, labelSep, latinEm, paragraphStyle } from "./styles/index.js";
 // 参考文献を src/references.bib から読み込み，引用順に番号を振る（junsrt.bst 相当）．
 // BibTeX の解析は minitype の parseBibtex（citation-js）に任せ，整形のみを本モジュールで行う．
 
-/** citation-js が変換しない \LaTeX，\TeX を文字に変換する． */
-const decodeLatex = (text: string) =>
-  text.replace(/\\((?:La)?TeX)(\{\})?\s*/g, "$1");
+/**
+ * citation-js が変換しない \LaTeX，\TeX を文字に変換する．
+ */
+const decodeLatex = (text: string) => {
+  return text.replace(/\\((?:La)?TeX)(\{\})?\s*/g, "$1");
+};
 
-/** ひらがな，カタカナ，漢字，全角記号を含むか判定する（pBibTeX の is.kanji.str$ に相当）． */
-const isKanji = (text: string) => /[　-ヿ㐀-鿿＀-￯]/.test(text);
+/**
+ * ひらがな，カタカナ，漢字，全角記号を含むか判定する（pBibTeX の is.kanji.str$ に相当）．
+ */
+const isKanji = (text: string) => {
+  return /[　-ヿ㐀-鿿＀-￯]/.test(text);
+};
 
-/** 著者論文リストで自分の名前に引く下線． */
+/**
+ * 著者論文リストで自分の名前に引く下線．
+ */
 const authorUnderline = { width: 0.15, color: black, offset: 0.5 };
 
 /**
@@ -68,7 +77,9 @@ const formatNames = (
   );
 };
 
-/** 和文を含まない場合のみイタリック体とする（jplain.bst の emphasize に相当）． */
+/**
+ * 和文を含まない場合のみイタリック体とする（jplain.bst の emphasize に相当）．
+ */
 const emphasize = (text: string): InlineOrExtender[] => {
   if (!text) {
     return [];
@@ -79,11 +90,14 @@ const emphasize = (text: string): InlineOrExtender[] => {
     : [command(decoded, { style: { font: italicFont } })];
 };
 
-/** ブロック内の項目．空の項目は除く． */
-const items = (...values: (string | undefined | InlineOrExtender[])[]) =>
-  values
+/**
+ * ブロック内の項目を列挙する．空の項目は除く．
+ */
+const items = (...values: (string | undefined | InlineOrExtender[])[]) => {
+  return values
     .map((value) => (Array.isArray(value) ? value : [value ?? ""]))
     .filter((value) => value.some((inline) => inline !== ""));
+};
 
 /**
  * 文献の項目を整形する．
@@ -200,13 +214,20 @@ declare global {
 globalThis.__thesisBibliography ??= { entries: {}, cited: [] };
 const store = globalThis.__thesisBibliography;
 
-/** 文献データベースを読み込み直し，引用済みの文献をリセットする．MDX の評価前に呼び出す． */
+/**
+ * 文献データベースを読み込み直し，引用済みの文献をリセットする．MDX の評価前に呼び出す．
+ */
 export const resetCitations = () => {
   store.entries = parseBibtex(readFileSync(bibPath, "utf8"));
   store.cited = [];
 };
 
-const bibId = (key: string) => `bib-${key}`;
+/**
+ * 参考文献リストの項目の ID を返す．
+ */
+const bibId = (key: string) => {
+  return `bib-${key}`;
+};
 
 /**
  * 文献を引用する（LaTeX の \cite に相当）．
@@ -245,7 +266,9 @@ export const cite = (...keys: string[]): InlineExtender => {
   };
 };
 
-/** Times の文字幅（em）． */
+/**
+ * Times の文字幅（em）．
+ */
 const BRACKET_WIDTH = 0.333;
 const DIGIT_WIDTH = 0.5;
 
@@ -289,8 +312,8 @@ export const bibliography = (): Block[] => {
  * src/info.ts の publications.authorNames に含まれる著者名には下線を引く．
  * MDX の箇条書きと同じく，li1 の項目を gapRole="list" のボックスにまとめる．
  */
-export const publicationList = (keys: string[]): Block =>
-  box(
+export const publicationList = (keys: string[]): Block => {
+  return box(
     keys
       .filter((key) => {
         if (!(key in store.entries)) {
@@ -304,3 +327,4 @@ export const publicationList = (keys: string[]): Block =>
       ),
     { gapRole: "list", splitable: true },
   );
+};

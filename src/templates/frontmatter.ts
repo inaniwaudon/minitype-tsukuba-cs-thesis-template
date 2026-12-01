@@ -8,6 +8,7 @@ import {
   type InlineOrExtender,
   type LabelMap,
   p,
+  pt,
   type TextStyle,
   vspace,
 } from "@minitype/minitype";
@@ -23,22 +24,33 @@ import {
   textWidth,
   toRoman,
 } from "./styles/index.js";
-import { tpt } from "./styles/utils.js";
 
-/** 本文の先頭ブロックの ID．本文のページ番号はこのブロックのページを 1 とする． */
+/**
+ * 本文の先頭ブロックの ID．本文のページ番号はこのブロックのページを 1 とする．
+ */
 export const MAIN_START = "main-start";
 
-/** 付録の見出しの ID の接頭辞．見出し番号の書式の判定に用いる． */
+/**
+ * 付録の見出しの ID の接頭辞．見出し番号の書式の判定に用いる．
+ */
 export const APPENDIX_HEADING_PREFIX = "appendix-heading-";
 
-/** 付録の章番号（\Alph：1 → A，2 → B，...）． */
-export const appendixLetter = (n: number) => String.fromCharCode(64 + n);
+/**
+ * 付録の章番号（\Alph：1 → A，2 → B，...）を返す．
+ */
+export const appendixLetter = (chapter: number) => {
+  return String.fromCharCode(64 + chapter);
+};
 
-/** 節・小節の番号（「1.2」．付録では「A.2」）． */
-export const sectionNumber = (number: number[], appendix: boolean) =>
-  [appendix ? appendixLetter(number[0]) : number[0], ...number.slice(1)].join(
-    ".",
-  );
+/**
+ * 節・小節の番号（「1.2」．付録では「A.2」）を返す．
+ */
+export const sectionNumber = (number: number[], appendix: boolean) => {
+  return [
+    appendix ? appendixLetter(number[0]) : number[0],
+    ...number.slice(1),
+  ].join(".");
+};
 
 // ------
 // 表紙
@@ -49,45 +61,54 @@ export const sectionNumber = (number: number[], appendix: boolean) =>
  * header はページの上端から 1 行目の上端まで，それ以外は前の行の下端から次の行の上端までの空き．
  */
 const coverSpaces = {
-  /** 「筑波大学大学院博士課程」 */
+  /** 「筑波大学大学院博士課程」． */
   header: 51.4,
-  /** 見出し 3 行の間（\vspace{5mm} を含む） */
-  headerGap: 3.07,
-  /** 見出しから題目まで */
-  title: 25.67,
-  /** 題目の最終行から著者名まで */
+  /** 見出し 3 行の間（\vspace{5mm} を含む）． */
+  headerGap: 3.1,
+  /** 見出しから題目まで． */
+  title: 25.7,
+  /** 題目の最終行から著者名まで． */
   author: 46.1,
-  /** 著者名から学位まで */
-  degree: 2.19,
-  /** 学位から学位プログラム名まで */
-  program: 2.28,
-  /** 学位プログラム名から指導教員まで */
-  advisor: 7.13,
-  /** 指導教員から年月まで */
-  date: 7.13,
+  /** 著者名から学位まで． */
+  degree: 2.2,
+  /** 学位から学位プログラム名まで． */
+  program: 2.3,
+  /** 学位プログラム名から指導教員まで． */
+  advisor: 7.1,
+  /** 指導教員から年月まで． */
+  date: 7.1,
 };
 
+/**
+ * 中央揃えの段落のスタイルを返す．
+ */
 const centered = (
   metrics: { size: number; lineHeight: number },
   extra?: Partial<TextStyle>,
-): Partial<TextStyle> => ({
-  ...paragraphStyle,
-  size: metrics.size,
-  lineHeight: metrics.lineHeight,
-  firstIndent: 0,
-  align: "center",
-  ...extra,
-});
+): Partial<TextStyle> => {
+  return {
+    ...paragraphStyle,
+    size: metrics.size,
+    lineHeight: metrics.lineHeight,
+    firstIndent: 0,
+    align: "center",
+    ...extra,
+  };
+};
 
-/** 表紙．版面の幅で中央揃えとする． */
+/**
+ * 表紙を生成する．版面の幅で中央揃えとする．
+ */
 export const cover = (): Flow => {
   const { xl, xxl, xxxl } = fontSizes;
   // 題目は \baselineskip 1.5em で組む
-  const titleMetrics = { size: xxxl.size, lineHeight: tpt(1.5 * 20.74) };
+  const titleMetrics = { size: xxxl.size, lineHeight: pt(1.5 * 20.74) };
   const titleLines = thesis.title.split("\n");
 
   const blocks: Block[] = [];
-  /** 直前の行から space だけ空けて行を置く． */
+  /**
+   * 直前の行から space だけ空けて行を置く．
+   */
   const line = (
     space: number,
     metrics: { size: number; lineHeight: number },
@@ -126,12 +147,14 @@ export const cover = (): Flow => {
 // 概要
 // ------
 
-/** サンプル（概要が 6 行）における「概要」の上端の位置（実測値）． */
+/**
+ * サンプル（概要が 6 行）における「概要」の上端の位置（実測値）．
+ */
 const ABSTRACT_HEADING_TOP = 97.79;
 const ABSTRACT_SAMPLE_LINES = 6;
 
 /**
- * 概要のページ．
+ * 概要のページを生成する．
  * LaTeX では上下の \vspace{0pt plus 1fil} により上下中央に配置されるため，
  * 概要の行数に応じて，行数の差の半分だけ開始位置をずらす．
  * @param lineCount 概要の本文の行数（前回の組版結果から求める）．
@@ -166,7 +189,9 @@ export const abstractPage = (
 // ページ番号・章見出し
 // ------
 
-/** startId のブロックがあるページを 1 としたページ番号．求められない場合は undefined． */
+/**
+ * startId のブロックがあるページを 1 としたページ番号を返す．求められない場合は undefined を返す．
+ */
 export const pageNumber = (
   labels: LabelMap,
   pageIndex: number | null | undefined,
@@ -182,30 +207,36 @@ export const pageNumber = (
 };
 
 /**
- * 章見出しの前の空き．章見出しは改ページ後のページ先頭に置かれるため，
+ * 章見出しの前の空きを生成する．章見出しは改ページ後のページ先頭に置かれるため，
  * ページの上端からの位置を vspace で指定する．
  */
-export const chapterSpace = () => vspace(chapterTop - textTop);
+export const chapterSpace = () => {
+  return vspace(chapterTop - textTop);
+};
 
-/** 章見出しと同じ体裁の見出し（\chapter*）． */
-export const unnumberedChapter = (title: string, id: string): Block[] => [
-  chapterSpace(),
-  {
-    type: "text",
-    textType: "h1",
-    lines: [[title]],
-    unnumbered: true,
-    id,
-    style: h1Style,
-  },
-];
+/**
+ * 章見出しと同じ体裁の見出し（\chapter*）を生成する．
+ */
+export const unnumberedChapter = (title: string, id: string): Block[] => {
+  return [
+    chapterSpace(),
+    {
+      type: "text",
+      textType: "h1",
+      lines: [[title]],
+      unnumbered: true,
+      id,
+      style: h1Style,
+    },
+  ];
+};
 
 // ------
 // ノンブル
 // ------
 
 /**
- * ページ下端中央のノンブル（\pagestyle{plain}）．
+ * ページ下端中央のノンブル（\pagestyle{plain}）を生成する．
  * @param style arabic（1, 2, 3）または roman（i, ii, iii）．
  */
 export const nombre = (style: "arabic" | "roman", startId: string): Flow => {

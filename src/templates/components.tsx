@@ -31,15 +31,23 @@ import { createTable, type MdTable, type MdTableCell } from "./table.js";
 // 共通
 // ------
 
-/** 入れ子の配列を平坦にする（MDX の子要素は任意の深さの配列で渡される）． */
-export const flatten = (value: unknown): unknown[] =>
-  Array.isArray(value) ? value.flatMap(flatten) : [value];
+/**
+ * 入れ子の配列を平坦にする（MDX の子要素は任意の深さの配列で渡される）．
+ */
+export const flatten = (value: unknown): unknown[] => {
+  return Array.isArray(value) ? value.flatMap(flatten) : [value];
+};
 
-/** オブジェクトが指定した `_type` を持つかどうか． */
-const hasType = <T,>(value: unknown, type: string): value is T =>
-  typeof value === "object" &&
-  value !== null &&
-  (value as { _type?: unknown })._type === type;
+/**
+ * オブジェクトが指定した `_type` を持つかどうかを判定する．
+ */
+const hasType = <T,>(value: unknown, type: string): value is T => {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { _type?: unknown })._type === type
+  );
+};
 
 /**
  * MDX の子要素をインライン要素の配列に変換する．
@@ -74,21 +82,25 @@ export const toInlines = (children: unknown): InlineOrExtender[] => {
  * 文献を引用する（LaTeX の \cite に相当）．
  * 複数の文献はカンマ区切りで指定する（例：`<Cite id="a,b" />`）．
  */
-export const Cite = ({ id }: { id: string }) =>
-  cite(...id.split(",").map((key) => key.trim()));
+export const Cite = ({ id }: { id: string }) => {
+  return cite(...id.split(",").map((key) => key.trim()));
+};
 
 /**
- * 著者論文リストの区分の文献．publications.mdx で用いる．
+ * 著者論文リストの区分の文献を列挙する．publications.mdx で用いる．
  * 文献は src/references.bib に記述し，キーをカンマ区切りで指定する（例：`<Publications ids="a,b" />`）．
  */
-export const Publications = ({ ids }: { ids: string }) =>
-  publicationList(ids.split(",").map((key) => key.trim()));
+export const Publications = ({ ids }: { ids: string }) => {
+  return publicationList(ids.split(",").map((key) => key.trim()));
+};
 
 // ------
 // 数式
 // ------
 
-/** インライン数式のうち，記号 1 文字からなるものを Computer Modern の記号で組む． */
+/**
+ * Computer Modern の記号で組む，記号 1 文字からなるインライン数式．
+ */
 const mathSymbols: Record<string, string> = {
   "\\backslash": "\\",
   "\\setminus": "∖",
@@ -98,7 +110,7 @@ const mathSymbols: Record<string, string> = {
 };
 
 /**
- * MDX の `<code>` 要素の変換．
+ * MDX の `<code>` 要素を変換する．
  * - インラインコード：`c` コマンド（タイプライタ体）
  * - インライン数式：記号 1 文字からなるものは数式記号フォントで，それ以外は数式として組む
  * - コードブロック・ディスプレイ数式：tsx の既定の `<pre>` の変換に委ねる
@@ -124,7 +136,7 @@ export const Code = ({
   if (dataCodeType !== "block" && lang === undefined) {
     return command(source, { name: "c" });
   }
-  // tsx の既定の `<pre>` が処理するコードブロックのラッパー（MdxCodeWrapper）
+  // tsx の既定の `<pre>` が処理するコードブロックのラッパ（MdxCodeWrapper）
   return {
     _type: "mdxCode",
     ...(lang !== undefined && { lang }),
@@ -147,13 +159,19 @@ type DescBodyWrapper = {
   body: InlineOrExtender[];
 };
 
-const isDescWrapper = <T,>(value: unknown, type: string): value is T =>
-  typeof value === "object" &&
-  value !== null &&
-  (value as { type?: unknown }).type === type;
+/**
+ * 説明リストの見出し・本文のラッパかどうかを判定する．
+ */
+const isDescWrapper = <T,>(value: unknown, type: string): value is T => {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    (value as { type?: unknown }).type === type
+  );
+};
 
 /**
- * 説明リスト（LaTeX の description 環境に相当）．
+ * 説明リスト（LaTeX の description 環境に相当）を生成する．
  * 子要素には標準の `<Dt>`（見出し）と `<Dd>`（本文）を交互に並べる．
  * jreport と同様に，見出しを太字（ゴシック体）で行頭に置き，\labelsep を空けて本文を続ける．
  * 2 行目以降は \leftmargin だけ字下げし，項目内の \parskip はサンプルと同様に 1pt とする．
@@ -161,6 +179,7 @@ const isDescWrapper = <T,>(value: unknown, type: string): value is T =>
 export const Description = ({ children }: { children?: unknown }) => {
   const items: { term: InlineOrExtender[]; body: InlineOrExtender[] }[] = [];
   let term: InlineOrExtender[] | null = null;
+
   for (const value of flatten(children)) {
     if (isDescWrapper<DescTermWrapper>(value, "descTermWrapper")) {
       if (term !== null) {
@@ -175,6 +194,7 @@ export const Description = ({ children }: { children?: unknown }) => {
       term = null;
     }
   }
+
   if (term !== null) {
     throw new Error("Description：Dt の後には Dd を記述してください．");
   }
@@ -192,12 +212,8 @@ export const Description = ({ children }: { children?: unknown }) => {
     {
       gapRole: "description",
       splitable: true,
-      // 本文の段落と同様に，最終行の行送りを含める
       trimTrailingLeading: false,
-      gaps: [
-        // \itemsep（4.5pt）+ \parskip（1pt）
-        ["paragraph", "paragraph", 1.93],
-      ],
+      gaps: [["paragraph", "paragraph", 2]],
     },
   );
 };
@@ -206,10 +222,14 @@ export const Description = ({ children }: { children?: unknown }) => {
 // 図表
 // ------
 
-/** フロートの配置．t：ページ上端，b：ページ下端，h：その位置． */
+/**
+ * フロートの配置．t：ページ上端，b：ページ下端，h：その位置．
+ */
 export type Placement = "t" | "b" | "h";
 
-/** 長さの指定（例：`3cm`，`30mm`，`0.5`（版面幅に対する比率），`50%`）を mm に変換する． */
+/**
+ * 長さの指定（例：`3cm`，`30mm`，`0.5`（版面幅に対する比率），`50%`）を mm に変換する．
+ */
 const parseLength = (value: string | number): number => {
   if (typeof value === "number") {
     return value <= 1 ? value * textWidth : value;
@@ -231,20 +251,27 @@ const parseLength = (value: string | number): number => {
   }
 };
 
-/** src ディレクトリ．図のパスはここからの相対パスで指定する． */
+/**
+ * src ディレクトリ．図のパスはここからの相対パスで指定する．
+ */
 const srcDir = fileURLToPath(new URL("../", import.meta.url));
 
-/** 図のパスを解決する（絶対パス以外は src からの相対パスとする）． */
-const resolveSrc = (src: string) =>
-  path.isAbsolute(src) ? src : path.join(srcDir, src);
+/**
+ * 図のパスを解決する（絶対パス以外は src からの相対パスとする）．
+ */
+const resolveSrc = (src: string) => {
+  return path.isAbsolute(src) ? src : path.join(srcDir, src);
+};
 
-/** キャプション（「図 2.1: 図の例」）．LaTeX の \@makecaption に相当する． */
+/**
+ * キャプション（「図 2.1: 図の例」）を生成する．LaTeX の \@makecaption に相当する．
+ */
 const captionBlock = (
   kind: "図" | "表",
   label: string,
   caption: InlineChildren,
-): Block =>
-  ({
+): Block => {
+  return {
     type: "text",
     textType: "caption",
     lines: [
@@ -257,9 +284,12 @@ const captionBlock = (
       ],
     ],
     style: captionStyle,
-  }) as Block;
+  } as Block;
+};
 
-/** 図表のブロックの情報．目次の生成やフロートの配置の調整に用いる． */
+/**
+ * 図表のブロックの情報．目次の生成やフロートの配置の調整に用いる．
+ */
 export type FloatMeta = {
   kind: "figure" | "table";
   label: string;
@@ -269,14 +299,17 @@ export type FloatMeta = {
 
 const floatRegistry = new WeakMap<object, FloatMeta>();
 
-/** ブロックが図表（FigureFloat，TableFloat）であれば，その情報を返す． */
-export const floatInfo = (block: unknown) =>
-  typeof block === "object" && block !== null
+/**
+ * ブロックが図表（FigureFloat，TableFloat）であれば，その情報を返す．
+ */
+export const floatInfo = (block: unknown) => {
+  return typeof block === "object" && block !== null
     ? floatRegistry.get(block)
     : undefined;
+};
 
 /**
- * フロートのボックス．LaTeX のフロートの寸法（\abovecaptionskip 10pt 等）を再現する．
+ * フロートのボックスのスタイルを返す．LaTeX のフロートの寸法（\abovecaptionskip 10pt 等）を再現する．
  * 一部の値は sample-jp-utf8 の組版結果からの実測値である．
  */
 const floatBoxStyle = (meta: FloatMeta) => {
@@ -296,6 +329,9 @@ const floatBoxStyle = (meta: FloatMeta) => {
   };
 };
 
+/**
+ * ブロックをフロート（placement が h の場合はボックス）で包む．
+ */
 const wrapFloat = (
   blocks: (Block | BlockExtender)[],
   meta: FloatMeta,
@@ -310,7 +346,7 @@ const wrapFloat = (
 };
 
 /**
- * 図（LaTeX の figure 環境＋\includegraphics＋\caption に相当）．
+ * 図（LaTeX の figure 環境＋\includegraphics＋\caption に相当）を生成する．
  * 画像は中央に配置し，キャプションを下に置く．
  */
 export const FigureFloat = ({
@@ -340,7 +376,7 @@ export const FigureFloat = ({
 };
 
 /**
- * 表（LaTeX の table 環境＋\caption＋tabular に相当）．
+ * 表（LaTeX の table 環境＋\caption＋tabular に相当）を生成する．
  * 子要素には Markdown の表を記述する．キャプションは表の上に置く．
  * 縦罫線は既定では引かず，`verticalRules` を指定した場合のみ引く．
  * 表の幅は既定では内容の自然幅とし，`width` を指定した場合はその幅に列幅を調整する．
@@ -388,6 +424,9 @@ type CellProps = {
   style?: { textAlign?: string };
 };
 
+/**
+ * セルの揃えを求める．
+ */
 const alignOf = ({ align, style }: CellProps): MdTableCell["align"] => {
   const value = align ?? style?.textAlign;
   return value === "right" ? "right" : value === "center" ? "center" : "left";
@@ -395,13 +434,23 @@ const alignOf = ({ align, style }: CellProps): MdTableCell["align"] => {
 
 type MdRow = { readonly _type: "mdRow"; cells: MdTableCell[] };
 
-const mdCell = (props: CellProps): MdTableCell => ({
-  _type: "mdCell",
-  inlines: toInlines(props.children),
-  align: alignOf(props),
-});
+/**
+ * Markdown の表のセルを生成する．
+ */
+const mdCell = (props: CellProps): MdTableCell => {
+  return {
+    _type: "mdCell",
+    inlines: toInlines(props.children),
+    align: alignOf(props),
+  };
+};
 
-const passThrough = ({ children }: { children?: unknown }) => flatten(children);
+/**
+ * 子要素をそのまま返す．
+ */
+const passThrough = ({ children }: { children?: unknown }) => {
+  return flatten(children);
+};
 
 export const mdTableComponents = {
   table: ({ children }: { children?: unknown }): MdTable => ({

@@ -28,10 +28,8 @@ export type MdTable = {
   rows: MdTableCell[][];
 };
 
-/** \tabcolsep（6pt）． */
 const tabcolsep = 2.11;
-/** \arrayrulewidth（0.4pt）． */
-const ruleWidth = 0.14;
+const ruleWidth = 0.15;
 
 /**
  * 行の高さは \arraystretch × \baselineskip とする．
@@ -47,14 +45,22 @@ const cellTextStyle: Partial<TextStyle> = {
   lineHeight: cellLineHeight,
 };
 
-/** 罫線を引かない箇所の罫線． */
+/**
+ * 罫線を引かない箇所の罫線．
+ */
 const noBorder = { color: black, styles: [] } as unknown as Border;
 
-/** 表の上端，見出し行の下，表の下端に \hline を引く． */
-const hasRule = (row: number, count = Number.POSITIVE_INFINITY) =>
-  row === 0 || row === 1 || row === count;
+/**
+ * 行の上端に罫線（\hline）を引くかどうかを判定する．
+ * 表の上端，見出し行の下，表の下端に引く．
+ */
+const hasRule = (row: number, count = Number.POSITIVE_INFINITY) => {
+  return row === 0 || row === 1 || row === count;
+};
 
-/** 組版前に列幅を確定する必要がある表と，それを中央に配置するボックス． */
+/**
+ * 組版前に列幅を確定する必要がある表と，それを中央に配置するボックス．
+ */
 const pendingTables: {
   table: Table;
   wrapper: Box;
@@ -63,7 +69,10 @@ const pendingTables: {
   width?: number;
 }[] = [];
 
-/** 開発サーバでの再組版時に，前回の評価で登録された表が残らないようにする． */
+/**
+ * 登録された表をリセットする．
+ * 開発サーバでの再組版時に，前回の評価で登録された表が残らないようにする．
+ */
 export const resetTables = () => {
   pendingTables.length = 0;
 };
@@ -129,7 +138,9 @@ export const createTable = (
   return wrapper;
 };
 
-/** 計測用の文書で 1 行あたりに割り当てる高さ（mm）． */
+/**
+ * 計測用の文書で 1 行あたりに割り当てる高さ（mm）．
+ */
 const MEASURE_PITCH = 10;
 
 /**
@@ -203,7 +214,8 @@ export const resolveTableWidths = async (
         offset++;
       });
     }
-    const natural = columnWidths.map((value) => value + 2 * tabcolsep);
+    // 浮動小数点の誤差でセル内が折り返さないよう，わずかな余裕を加える
+    const natural = columnWidths.map((value) => value + 2 * tabcolsep + 1e-6);
     const widthsWithSep =
       width === undefined ? natural : fitColumnWidths(natural, width);
     table.style = { ...table.style, columnWidths: widthsWithSep };

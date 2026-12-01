@@ -20,9 +20,9 @@ import { fontSizes, gothicFont, minchoFont } from "./styles/font.js";
 import { chapterAfter } from "./styles/gap.js";
 import { latinEm, paragraphStyle } from "./styles/index.js";
 
-// jreport.cls の \tableofcontents，\listoffigures，\listoftables を再現する．
-
-/** 目次のエントリ． */
+/**
+ * 目次のエントリ．
+ */
 export type TocEntry = {
   level: 1 | 2 | 3;
   id: string;
@@ -33,7 +33,9 @@ export type TocEntry = {
   inlines: InlineOrExtender[];
 };
 
-/** 図目次・表目次のエントリ． */
+/**
+ * 図目次・表目次のエントリ．
+ */
 export type LofEntry = {
   label: string;
   /** 章番号．章が変わるごとに 10pt の空きを入れる． */
@@ -41,29 +43,42 @@ export type LofEntry = {
   inlines: InlineOrExtender[];
 };
 
-/** \@pnumwidth（1.55em）． */
+/**
+ * \@pnumwidth（1.55em）．
+ */
 const pnumWidth = 1.55 * latinEm;
-/** 章の番号の幅（4zw）． */
+/**
+ * 章の番号の幅（4zw）．
+ */
 const chapterNumberWidth = 4 * fontSizes.base.size;
-/** 目次のリーダ．三点リーダを並べる． */
+/**
+ * 目次のリーダ．三点リーダを並べる．
+ */
 const LEADER_CHAR = "…";
 
-const entryStyle = (font: typeof minchoFont): Partial<TextStyle> => ({
-  ...paragraphStyle,
-  font,
-  firstIndent: 0,
-  align: "left",
-});
+/**
+ * 目次のエントリのスタイルを返す．
+ */
+const entryStyle = (font: typeof minchoFont): Partial<TextStyle> => {
+  return {
+    ...paragraphStyle,
+    font,
+    firstIndent: 0,
+    align: "left",
+  };
+};
 
-/** \@dottedtocline{level}{indent}{numwidth} に相当するエントリ． */
+/**
+ * \@dottedtocline{level}{indent}{numwidth} に相当するエントリを生成する．
+ */
 const dottedLine = (
   indent: number,
   numWidth: number,
   number: InlineOrExtender[],
   inlines: InlineOrExtender[],
   target: string,
-): Block =>
-  p(
+): Block => {
+  return p(
     [
       [
         hbox(numWidth, number),
@@ -80,23 +95,28 @@ const dottedLine = (
       firstIndent: -numWidth,
     },
   );
+};
 
 /**
  * 参照先のページ番号を，startId のブロックがあるページを 1 として返す．
  * minitype の pageref は文書全体の通し番号を返すため，本文の開始ページを基準に換算する．
  */
-const relativePageref = (target: string, startId: string): InlineExtender => ({
-  type: "inlineExtender",
-  function: ({ labels }) => {
-    const page =
-      labels.block.id[target]?.pageIndex ??
-      labels.block.label[target]?.pageIndex;
-    const number = pageNumber(labels, page, startId);
-    return [number === undefined ? "?" : String(number)];
-  },
-});
+const relativePageref = (target: string, startId: string): InlineExtender => {
+  return {
+    type: "inlineExtender",
+    function: ({ labels }) => {
+      const page =
+        labels.block.id[target]?.pageIndex ??
+        labels.block.label[target]?.pageIndex;
+      const number = pageNumber(labels, page, startId);
+      return [number === undefined ? "?" : String(number)];
+    },
+  };
+};
 
-/** 目次（\tableofcontents）． */
+/**
+ * 目次（\tableofcontents）を生成する．
+ */
 export const tableOfContents = (entries: TocEntry[]): Block[] => {
   const blocks: Block[] = [...unnumberedChapter("目 次", "toc")];
   entries.forEach((entry, i) => {
@@ -154,7 +174,9 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
   return blocks;
 };
 
-/** 図目次・表目次の共通部分（\@starttoc{lof}，\@starttoc{lot}）． */
+/**
+ * 図目次・表目次の共通部分（\@starttoc{lof}，\@starttoc{lot}）を生成する．
+ */
 const listOfFloats = (
   title: string,
   id: string,
@@ -181,10 +203,16 @@ const listOfFloats = (
   return blocks;
 };
 
-/** 図目次（\listoffigures）． */
-export const listOfFigures = (entries: LofEntry[]): Block[] =>
-  listOfFloats("図 目 次", "lof", entries);
+/**
+ * 図目次（\listoffigures）を生成する．
+ */
+export const listOfFigures = (entries: LofEntry[]): Block[] => {
+  return listOfFloats("図 目 次", "lof", entries);
+};
 
-/** 表目次（\listoftables）． */
-export const listOfTables = (entries: LofEntry[]): Block[] =>
-  listOfFloats("表 目 次", "lot", entries);
+/**
+ * 表目次（\listoftables）を生成する．
+ */
+export const listOfTables = (entries: LofEntry[]): Block[] => {
+  return listOfFloats("表 目 次", "lot", entries);
+};
