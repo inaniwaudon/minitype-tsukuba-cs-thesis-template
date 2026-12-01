@@ -32,7 +32,8 @@ import {
   sectionNumber,
   unnumberedChapter,
 } from "./frontmatter.js";
-import { documentStyle, sizes } from "./style.js";
+import { documentStyle } from "./style.js";
+import { sizes } from "./styles/font.js";
 import { resolveTableWidths } from "./table.js";
 import { listOfFigures, listOfTables, tableOfContents } from "./toc.js";
 

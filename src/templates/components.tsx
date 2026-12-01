@@ -20,19 +20,13 @@ import { type InlineChildren, InlineMath } from "@minitype/tsx";
 import { cite, publicationList } from "./bibliography.js";
 import {
   captionStyle,
-  gapBetween,
   labelSep,
   leftMargins,
-  mathSymbolFont,
-  pageBottom,
-  pageTop,
   paragraphStyle,
-  sizes,
-  textHeight,
-  textTop,
   textWidth,
-  tpt,
 } from "./style.js";
+import { mathSymbolFont } from "./styles/font.js";
+import { tpt } from "./styles/utils.js";
 import { createTable, type MdTable, type MdTableCell } from "./table.js";
 
 // ------
@@ -204,15 +198,7 @@ export const Description = ({ children }: { children?: unknown }) => {
       trimTrailingLeading: false,
       gaps: [
         // \itemsep（4.5pt）+ \parskip（1pt）
-        [
-          "paragraph",
-          "paragraph",
-          gapBetween(
-            sizes.normalsize.lineHeight + tpt(5.5),
-            sizes.normalsize,
-            sizes.normalsize,
-          ),
-        ],
+        ["paragraph", "paragraph", tpt(5.5)],
       ],
     },
   );
@@ -301,20 +287,10 @@ const floatBoxStyle = (meta: FloatMeta) => {
     splitable: false,
     trimTrailingLeading: false,
     gapRole: `${meta.kind}-${meta.placement}`,
-    // 上端：表はキャプションの前に \abovecaptionskip，図は版面の上端（minitype の版面の上端との差）
-    padding: physical(
-      captionFirst ? tpt(10) : meta.placement === "t" ? textTop - pageTop : 0,
-      0,
-      // 下端フロートは，版面の下端（\textheight）に揃える
-      meta.placement === "b"
-        ? captionFirst
-          ? pageBottom - textTop - textHeight
-          : pt(4.69)
-        : 0,
-      0,
-    ),
+    // 上端：表はキャプションの前に \abovecaptionskip
+    padding: physical(captionFirst ? tpt(10) : 0, 0, 0, 0),
     gaps: [
-      // 図の下端からキャプションのベースラインまで（\abovecaptionskip を含む）
+      // 図の下端からキャプションの上端まで（\abovecaptionskip を含む．実測値）
       ["image", "caption", pt(19.15)],
       // キャプションの行から表の罫線まで
       ["caption", "table", pt(-0.5)],

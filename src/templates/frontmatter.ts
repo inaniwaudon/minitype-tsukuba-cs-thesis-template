@@ -14,20 +14,17 @@ import {
 } from "@minitype/minitype";
 import { thesis } from "../info.js";
 import {
-  ascent,
-  chapterBaseline,
-  chapterStyle,
-  gapBetween,
-  gothicFont,
-  nombreBaseline,
-  pageTop,
+  chapterTop,
+  h1Style,
+  nombreTop,
   paragraphStyle,
-  sizes,
   textLeft,
+  textTop,
   textWidth,
   toRoman,
-  tpt,
 } from "./style.js";
+import { gothicFont, sizes } from "./styles/font.js";
+import { tpt } from "./styles/utils.js";
 
 /** 本文の先頭ブロックの ID．本文のページ番号はこのブロックのページを 1 とする． */
 export const MAIN_START = "main-start";
@@ -48,24 +45,27 @@ export const sectionNumber = (number: number[], appendix: boolean) =>
 // 表紙
 // ------
 
-/** 表紙の各行のベースラインの位置（実測値，PDF の pt）． */
-const coverBaselines = {
+/**
+ * 表紙の各行の位置（実測値，PDF の pt）．
+ * header はページの上端から 1 行目の上端まで，それ以外は前の行の下端から次の行の上端までの空き．
+ */
+const coverSpaces = {
   /** 「筑波大学大学院博士課程」 */
-  header: 157.84,
-  /** 見出し 3 行の行送り（\Large の行 + \vspace{5mm}） */
-  headerPitch: 29.615,
-  /** 題目の 1 行目 */
-  title: 316.1,
+  header: 145.69,
+  /** 見出し 3 行の間（\vspace{5mm} を含む） */
+  headerGap: 8.69,
+  /** 見出しから題目まで */
+  title: 72.76,
   /** 題目の最終行から著者名まで */
-  author: 161.67,
+  author: 130.68,
   /** 著者名から学位まで */
-  degree: 34.1,
+  degree: 6.2,
   /** 学位から学位プログラム名まで */
-  program: 31.43,
+  program: 6.45,
   /** 学位プログラム名から指導教員まで */
-  advisor: 45.12,
+  advisor: 20.21,
   /** 指導教員から年月まで */
-  date: 45.12,
+  date: 20.21,
 };
 
 const centered = (
@@ -88,61 +88,39 @@ export const cover = (): Flow => {
   const titleLines = thesis.title.split("\n");
 
   const blocks: Block[] = [];
-  let previous: { size: number; lineHeight: number } | undefined;
-  let baseline = 0;
-  /** 直前の行のベースラインから distance（PDF の pt）だけ下に行を置く． */
+  /** 直前の行から space（PDF の pt）だけ空けて行を置く． */
   const line = (
-    distance: number,
+    space: number,
     metrics: { size: number; lineHeight: number },
     inlines: InlineOrExtender[],
   ) => {
-    if (previous) {
-      blocks.push(vspace(gapBetween(pt(distance), previous, metrics)));
-    } else {
-      baseline = pt(distance);
+    if (blocks.length > 0) {
+      blocks.push(vspace(pt(space)));
     }
     blocks.push(p([inlines], centered(metrics)));
-    previous = metrics;
   };
 
-  line(coverBaselines.header, Large, ["筑波大学大学院博士課程"]);
-  line(coverBaselines.headerPitch, Large, ["理工情報生命学術院"]);
-  line(coverBaselines.headerPitch, Large, ["システム情報工学研究群修士論文"]);
-  blocks.push(
-    vspace(
-      gapBetween(
-        pt(
-          coverBaselines.title -
-            coverBaselines.header -
-            2 * coverBaselines.headerPitch,
-        ),
-        Large,
-        titleMetrics,
-      ),
-    ),
-  );
-  blocks.push(
-    p(
-      [titleLines.flatMap((text, i) => (i === 0 ? [text] : [fbr(), text]))],
-      centered(titleMetrics),
-    ),
-  );
-  previous = titleMetrics;
-  line(coverBaselines.author, huge, [thesis.author]);
-  line(coverBaselines.degree, huge, [thesis.degree]);
-  line(coverBaselines.program, LARGE, [`（${thesis.program}学位プログラム）`]);
-  line(coverBaselines.advisor, LARGE, [
+  line(0, Large, ["筑波大学大学院博士課程"]);
+  line(coverSpaces.headerGap, Large, ["理工情報生命学術院"]);
+  line(coverSpaces.headerGap, Large, ["システム情報工学研究群修士論文"]);
+  line(coverSpaces.title, titleMetrics, [
+    ...titleLines.flatMap((text, i) => (i === 0 ? [text] : [fbr(), text])),
+  ]);
+  line(coverSpaces.author, huge, [thesis.author]);
+  line(coverSpaces.degree, huge, [thesis.degree]);
+  line(coverSpaces.program, LARGE, [`（${thesis.program}学位プログラム）`]);
+  line(coverSpaces.advisor, LARGE, [
     "指導教員",
     hbox(em(1), []),
     thesis.advisor,
   ]);
-  line(coverBaselines.date, LARGE, [thesis.yearAndMonth]);
+  line(coverSpaces.date, LARGE, [thesis.yearAndMonth]);
 
   return {
     type: "flow",
     position: "page",
     inlineOffset: textLeft,
-    blockOffset: baseline - ascent(Large.size),
+    blockOffset: pt(coverSpaces.header),
     inlineSize: textWidth,
     page: (pageIndex) => pageIndex === 0,
     blocks,
@@ -153,8 +131,8 @@ export const cover = (): Flow => {
 // 概要
 // ------
 
-/** サンプル（概要が 6 行）における「概要」のベースラインの位置（実測値）． */
-const ABSTRACT_HEADING_BASELINE = pt(286.47);
+/** サンプル（概要が 6 行）における「概要」の上端の位置（実測値）． */
+const ABSTRACT_HEADING_TOP = pt(277.19);
 const ABSTRACT_SAMPLE_LINES = 6;
 
 /**
@@ -167,25 +145,19 @@ export const abstractPage = (
   body: (Block | BlockExtender)[],
   lineCount: number,
 ): (Block | BlockExtender)[] => {
-  const headingBaseline = Math.max(
-    ABSTRACT_HEADING_BASELINE -
+  const headingTop = Math.max(
+    ABSTRACT_HEADING_TOP -
       ((lineCount - ABSTRACT_SAMPLE_LINES) * sizes.normalsize.lineHeight) / 2,
-    pageTop + ascent(sizes.normalsize.size),
+    textTop,
   );
   return [
-    vspace(headingBaseline - ascent(sizes.normalsize.size) - pageTop),
+    vspace(headingTop - textTop),
     {
       ...p([["概要"]], centered(sizes.normalsize, { font: gothicFont })),
       id: "abstract-heading",
     },
     // \vspace{5mm} の後に本文が続く
-    vspace(
-      gapBetween(
-        5 + sizes.normalsize.lineHeight,
-        sizes.normalsize,
-        sizes.normalsize,
-      ),
-    ),
+    vspace(5),
     {
       type: "box",
       id: "abstract-body",
@@ -218,8 +190,7 @@ export const pageNumber = (
  * 章見出しの前の空き．章見出しは改ページ後のページ先頭に置かれるため，
  * ページの上端からの位置を vspace で指定する．
  */
-export const chapterSpace = () =>
-  vspace(chapterBaseline - ascent(sizes.huge.size) - pageTop);
+export const chapterSpace = () => vspace(chapterTop - textTop);
 
 /** 章見出しと同じ体裁の見出し（\chapter*）． */
 export const unnumberedChapter = (title: string, id: string): Block[] => [
@@ -230,7 +201,7 @@ export const unnumberedChapter = (title: string, id: string): Block[] => [
     lines: [[title]],
     unnumbered: true,
     id,
-    style: chapterStyle,
+    style: h1Style,
   },
 ];
 
@@ -247,7 +218,7 @@ export const nombre = (style: "arabic" | "roman", startId: string): Flow => {
     type: "flow",
     position: "page",
     inlineOffset: textLeft,
-    blockOffset: nombreBaseline - ascent(sizes.normalsize.size),
+    blockOffset: nombreTop,
     inlineSize: textWidth,
     blocks: [
       p(

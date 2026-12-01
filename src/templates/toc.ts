@@ -16,16 +16,9 @@ import {
   sectionNumber,
   unnumberedChapter,
 } from "./frontmatter.js";
-import {
-  chapterAfter,
-  gapBetween,
-  gothicFont,
-  latinEm,
-  minchoFont,
-  paragraphStyle,
-  sizes,
-  tpt,
-} from "./style.js";
+import { chapterAfter, latinEm, paragraphStyle } from "./style.js";
+import { gothicFont, minchoFont, sizes } from "./styles/font.js";
+import { tpt } from "./styles/utils.js";
 
 // jreport.cls の \tableofcontents，\listoffigures，\listoftables を再現する．
 
@@ -110,15 +103,7 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
     const previous = blocks.at(-1);
     if (entry.level === 1) {
       // \addvspace{1.0em}
-      const distance =
-        i === 0 ? chapterAfter : sizes.normalsize.lineHeight + latinEm;
-      blocks.push(
-        vspace(
-          i === 0
-            ? gapBetween(distance, sizes.huge, sizes.normalsize)
-            : gapBetween(distance, sizes.normalsize, sizes.normalsize),
-        ),
-      );
+      blocks.push(vspace(i === 0 ? chapterAfter : latinEm));
       blocks.push(
         p(
           [
@@ -147,9 +132,7 @@ export const tableOfContents = (entries: TocEntry[]): Block[] => {
       );
     } else {
       if (previous?.type === "text" && previous.textType === "h1") {
-        blocks.push(
-          vspace(gapBetween(chapterAfter, sizes.huge, sizes.normalsize)),
-        );
+        blocks.push(vspace(chapterAfter));
       }
       const [indent, numWidth] =
         entry.level === 2
@@ -180,20 +163,10 @@ const listOfFloats = (
   const blocks: Block[] = [...unnumberedChapter(title, id)];
   entries.forEach((entry, i) => {
     if (i === 0) {
-      blocks.push(
-        vspace(gapBetween(chapterAfter, sizes.huge, sizes.normalsize)),
-      );
+      blocks.push(vspace(chapterAfter));
     } else if (entry.chapter !== entries[i - 1].chapter) {
       // 章ごとに \addvspace{10pt}
-      blocks.push(
-        vspace(
-          gapBetween(
-            sizes.normalsize.lineHeight + tpt(10),
-            sizes.normalsize,
-            sizes.normalsize,
-          ),
-        ),
-      );
+      blocks.push(vspace(tpt(10)));
     }
     blocks.push(
       dottedLine(

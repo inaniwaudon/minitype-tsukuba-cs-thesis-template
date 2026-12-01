@@ -11,14 +11,9 @@ import {
   type TableStyle,
   type TextStyle,
 } from "@minitype/minitype";
-import {
-  ascent,
-  black,
-  documentStyle,
-  paragraphStyle,
-  sizes,
-  tpt,
-} from "./style.js";
+import { black, documentStyle, paragraphStyle } from "./style.js";
+import { leading, sizes } from "./styles/font.js";
+import { tpt } from "./styles/utils.js";
 
 // LaTeX の tabular 環境（c r ... または | c | r | ... | と \hline）を再現する．
 // tabular の列幅は内容の自然幅で決まるため，組版前に minitype で各セルの幅を計測する．
@@ -40,13 +35,11 @@ const tabcolsep = tpt(6);
 const ruleWidth = tpt(0.4);
 
 /**
- * 行の高さは \arraystretch × \baselineskip（strut の高さ 0.7，深さ 0.3）．
- * セルの行の上端から strut の上端までの距離をパディングとして与える．
+ * 行の高さは \arraystretch × \baselineskip とする．
+ * 字面が行の中央に来るよう，行間の半分をセルの上のパディングとして与える．
  */
-const strutHeight = 0.7 * sizes.normalsize.lineHeight;
-const strutDepth = 0.3 * sizes.normalsize.lineHeight;
-const cellLineHeight = ascent(sizes.normalsize.size) + strutDepth;
-const cellPaddingTop = strutHeight - ascent(sizes.normalsize.size);
+const cellPaddingTop = leading / 2;
+const cellLineHeight = sizes.normalsize.lineHeight - cellPaddingTop;
 
 const cellTextStyle: Partial<TextStyle> = {
   ...paragraphStyle,

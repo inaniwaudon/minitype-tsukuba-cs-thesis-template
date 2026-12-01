@@ -1,8 +1,6 @@
 import {
-  type CompositeFont,
   command,
   type DocumentStyle,
-  em,
   type Gap,
   gray,
   hbox,
@@ -13,114 +11,22 @@ import {
   ratio,
   type TextStyle,
 } from "@minitype/minitype";
+import {
+  gothicFont,
+  italicFont,
+  leading,
+  mathSymbolFont,
+  minchoFont,
+  sizes,
+  ttFont,
+} from "./styles/font.js";
+import { tpt } from "./styles/utils.js";
 
 // ------
 // 単位
 // ------
 
-/** TeX の pt（1/72.27 in）を mm に変換する． */
-export const tpt = (value: number) => value * (25.4 / 72.27);
-
 export const black = gray(0);
-
-// ------
-// フォント
-// ------
-
-/**
- * pLaTeX の jis.tfm では，和文の全角幅（1zw）が指定サイズの 0.962216 倍となる．
- * minitype のフォントサイズは和文の全角幅を指すため，欧文はその逆数倍に拡大する．
- */
-const JFM_SCALE = 0.962216;
-const latinScale = em(1 / JFM_SCALE);
-
-/** ASCII の空白・記号類は既定では欧文クラスに含まれないため，個別に欧文フォントを割り当てる． */
-const asciiChars = (font: string, scale = latinScale) =>
-  Object.fromEntries(
-    Array.from({ length: 0x7f - 0x20 }, (_, i) => [
-      String.fromCharCode(0x20 + i),
-      { font, scale },
-    ]),
-  );
-
-/** 欧文の記号のうち，ASCII 以外のもの（引用符，ダッシュ，チルダアクセント等）． */
-const latinSymbols = (font: string) =>
-  Object.fromEntries(
-    ["“", "”", "‘", "’", "–", "—", "˜", " "].map((char) => [
-      char,
-      { font, scale: latinScale },
-    ]),
-  );
-
-/** 本文（明朝＋Times）． */
-export const minchoFont: CompositeFont = {
-  default: { font: "HaranoAjiMincho-Regular" },
-  latin: { font: "texgyretermes-regular", scale: latinScale },
-  chars: {
-    ...asciiChars("texgyretermes-regular"),
-    ...latinSymbols("texgyretermes-regular"),
-  },
-};
-
-/** 太字（\bfseries：ゴシック＋Times Bold）． */
-export const gothicFont: CompositeFont = {
-  default: { font: "HaranoAjiGothic-Medium" },
-  latin: { font: "texgyretermes-bold", scale: latinScale },
-  chars: {
-    ...asciiChars("texgyretermes-bold"),
-    ...latinSymbols("texgyretermes-bold"),
-  },
-};
-
-/** イタリック体（\em，\it）．和文は明朝のまま組む． */
-export const italicFont: CompositeFont = {
-  default: { font: "HaranoAjiMincho-Regular" },
-  latin: { font: "texgyretermes-italic", scale: latinScale },
-  chars: {
-    ...asciiChars("texgyretermes-italic"),
-    ...latinSymbols("texgyretermes-italic"),
-  },
-};
-
-/**
- * 等幅（インラインコード，コードブロック：Noto Sans Mono）．
- * Noto Sans Mono は Times よりも x ハイトが大きいため，やや縮小して本文となじませる．
- */
-const monoScale = em(0.9 / JFM_SCALE);
-const ttFont: CompositeFont = {
-  default: { font: "HaranoAjiMincho-Regular" },
-  latin: { font: "NotoSansMono-Regular", scale: monoScale },
-  chars: asciiChars("NotoSansMono-Regular", monoScale),
-};
-
-/** 数式記号（逆斜線等）． */
-export const mathSymbolFont: CompositeFont = {
-  default: { font: "latinmodern-math", scale: latinScale },
-};
-
-/**
- * LaTeX のフォントサイズ（\@setfontsize の第 1 引数，第 2 引数）．
- * size は minitype に指定する和文の全角幅（mm），lineHeight は行送り（mm）．
- */
-const fontSize = (size: number, baselineskip: number) => ({
-  size: tpt(size * JFM_SCALE),
-  lineHeight: tpt(baselineskip),
-});
-
-/** jsize11.clo に定義されたフォントサイズ． */
-export const sizes = {
-  normalsize: fontSize(11, 15.5),
-  large: fontSize(12, 17),
-  Large: fontSize(14.4, 21),
-  LARGE: fontSize(17.28, 25),
-  huge: fontSize(20.74, 28),
-};
-
-/**
- * minitype は行の上端を全角の字面の上端に揃え，ベースラインは上端から 0.88 em の位置にある．
- * ベースラインの位置を基準とした指定を minitype の行の上端に変換するために用いる．
- */
-export const ascent = (size: number) => 0.88 * size;
 
 // ------
 // 版面
@@ -147,45 +53,13 @@ export const textTop = pt(72) + tpt(12 + 25);
 /** \textheight． */
 export const textHeight = tpt(597);
 
-/** \topskip．ページ先頭の行のベースラインは，版面の上端からこの位置に置かれる． */
-const topskip = tpt(8.51457);
+/** 章見出し（\chapter，\chapter*）の上端の位置（実測値）． */
+export const chapterTop = pt(147.79);
 
-/** 本文の行のベースラインより下の行送り（minitype の行の下端までの距離）． */
-const leadingBelow =
-  sizes.normalsize.lineHeight - ascent(sizes.normalsize.size);
-
-/**
- * minitype の版面の上端．
- * ページ先頭に置いた本文の行のベースラインが，LaTeX と同じく \textTop + \topskip となるようにする．
- */
-export const pageTop = textTop + topskip - ascent(sizes.normalsize.size);
-
-/**
- * minitype の版面の下端．
- * LaTeX では最終行のベースラインが \textheight の下端を超えないため，
- * 行の下端（ベースライン + 行送りの残り）までを版面とする．
- */
-export const pageBottom = textTop + textHeight + leadingBelow;
-
-/** 章見出し（\chapter，\chapter*）のベースラインの位置（実測値）． */
-export const chapterBaseline = pt(165.29);
-
-/** ページ番号（ノンブル）のベースラインの位置（実測値）． */
-export const nombreBaseline = pt(733.52);
-
-// ------
-// 垂直方向の間隔
-// ------
+/** ページ番号（ノンブル）の上端の位置（実測値）． */
+export const nombreTop = pt(724.24);
 
 type Metrics = { size: number; lineHeight: number };
-
-/**
- * ブロック A の最終行のベースラインから，ブロック B の先頭行のベースラインまでの距離を
- * distance とするための gap（mm）を返す．
- */
-export const gapBetween = (distance: number, a: Metrics, b: Metrics) => {
-  return distance - a.lineHeight - ascent(b.size) + ascent(a.size);
-};
 
 // ------
 // スタイル
@@ -212,16 +86,10 @@ const headingStyle = (
   needspace,
 });
 
-export const chapterStyle = headingStyle(sizes.huge, 0);
-const sectionStyle = headingStyle(sizes.Large, sizes.normalsize.lineHeight * 2);
-const subsectionStyle = headingStyle(
-  sizes.large,
-  sizes.normalsize.lineHeight * 2,
-);
-const subsubsectionStyle = headingStyle(
-  sizes.normalsize,
-  sizes.normalsize.lineHeight * 2,
-);
+export const h1Style = headingStyle(sizes.huge, 0);
+const h2Style = headingStyle(sizes.Large, sizes.normalsize.lineHeight * 2);
+const h3Style = headingStyle(sizes.large, sizes.normalsize.lineHeight * 2);
+const h4Style = headingStyle(sizes.normalsize, sizes.normalsize.lineHeight * 2);
 
 export const captionStyle: Partial<TextStyle> = {
   ...paragraphStyle,
@@ -230,30 +98,17 @@ export const captionStyle: Partial<TextStyle> = {
   align: (_, lineCount) => (lineCount === 1 ? "center" : "justify"),
 };
 
-// 見出し前後の間隔（ベースライン間の距離）．
-// \section 等は前に 1.5\Cvs，後に 0.5\Cvs の空きを入れる．
+// 見出し前後の空き．\section 等は前に 1.5\Cvs，後に 0.5\Cvs の空きを入れる．
 const sectionBefore = 1.5 * sizes.normalsize.lineHeight;
 const sectionAfter = 0.5 * sizes.normalsize.lineHeight;
 
-/** 章見出しのベースラインから本文の先頭行のベースラインまでの距離（3\Cvs + 行送り = 4\Cvs）． */
-export const chapterAfter = 4 * sizes.normalsize.lineHeight;
+/** 章見出しの後の空き（3\Cvs）． */
+export const chapterAfter = 3 * sizes.normalsize.lineHeight;
 
-const headingGaps = (type: "h2" | "h3" | "h4", metrics: Metrics): Gap[] => [
-  [
-    "fallback",
-    type,
-    gapBetween(sectionBefore + metrics.lineHeight, sizes.normalsize, metrics),
-  ],
-  [
-    type,
-    "fallback",
-    gapBetween(
-      sectionAfter + sizes.normalsize.lineHeight,
-      metrics,
-      sizes.normalsize,
-    ),
-  ],
-  ["h1", type, gapBetween(chapterAfter, sizes.huge, metrics)],
+const headingGaps = (type: "h2" | "h3" | "h4"): Gap[] => [
+  ["fallback", type, sectionBefore],
+  [type, "fallback", sectionAfter],
+  ["h1", type, chapterAfter],
 ];
 
 // ------
@@ -307,12 +162,13 @@ const itemLabels: InlineOrExtender[] = [
 ];
 
 /** \labelenumi–iii（1.，(a)，i.）． */
-const enumLabel = (level: number, index: number) =>
-  level === 0
+const enumLabel = (level: number, index: number) => {
+  return level === 0
     ? `${index}.`
     : level === 1
       ? `(${toAlpha(index)})`
       : `${toRoman(index)}.`;
+};
 
 /**
  * リストの項目のスタイル．LaTeX と同様に，ラベルを \leftmargin − \labelsep の位置で右揃えとする．
@@ -342,12 +198,6 @@ const listStyle = (
 
 // リストの前後（\topsep + \partopsep）と項目間（\itemsep + \parsep）の空き
 const listGaps: Gap[] = (() => {
-  const item = (extra: number) =>
-    gapBetween(
-      sizes.normalsize.lineHeight + tpt(extra),
-      sizes.normalsize,
-      sizes.normalsize,
-    );
   const types = [
     ["li1", "ol1"],
     ["li2", "ol2"],
@@ -358,20 +208,17 @@ const listGaps: Gap[] = (() => {
   types.forEach((level, i) => {
     for (const a of level) {
       for (const b of level) {
-        gaps.push([a, b, item(outerSep[i])]);
+        gaps.push([a, b, tpt(outerSep[i])]);
       }
       // 入れ子のリストの開始（内側の \topsep）と終了
       for (const b of types[i + 1] ?? []) {
-        gaps.push([a, b, item(outerSep[i + 1])]);
-        gaps.push([b, a, item(outerSep[i])]);
+        gaps.push([a, b, tpt(outerSep[i + 1])]);
+        gaps.push([b, a, tpt(outerSep[i])]);
       }
     }
   });
   return gaps;
 })();
-
-/** 和文文字の深さ（jis.tfm，10.95pt）． */
-const JAPANESE_DEPTH = 1.52045;
 
 /** 同じ位置（上端・下端）に置かれたフロートの間（\floatsep 12pt）． */
 const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
@@ -382,88 +229,58 @@ const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
   ),
 );
 
-/** 環境（説明リスト，リスト，verbatim）の前の空き（\topsep + 前に空行がある場合の \partopsep）． */
-const envBefore = gapBetween(
-  sizes.normalsize.lineHeight + tpt(9),
-  sizes.normalsize,
-  sizes.normalsize,
-);
+const envBefore = tpt(9);
+const envAfter = tpt(9);
 
-/** 環境の後の空き（\topsep）． */
-const envAfter = gapBetween(
-  sizes.normalsize.lineHeight - sizes.normalsize.size + tpt(9),
-  sizes.normalsize,
-  sizes.normalsize,
-);
-
+// 本文の段落やキャプションの下端には行間が含まれるため，図表との空きはその分を差し引く．
 const gaps: Gap[] = [
-  ["h1", "fallback", gapBetween(chapterAfter, sizes.huge, sizes.normalsize)],
-  ...headingGaps("h2", sizes.Large),
-  ...headingGaps("h3", sizes.large),
-  ...headingGaps("h4", sizes.normalsize),
+  ["h1", "fallback", chapterAfter],
+  ...headingGaps("h2"),
+  ...headingGaps("h3"),
+  ...headingGaps("h4"),
 
   // 説明リスト
   ["fallback", "description", envBefore],
   ["description", "fallback", envAfter],
-  // フロートと本文の間（\textfloatsep 20pt minus 4pt 等．一部は実測値）
-  ["table-t", "fallback", pt(22.36)],
-  [
-    "figure-t",
-    "fallback",
-    tpt(20 + JAPANESE_DEPTH) + topskip - sizes.normalsize.lineHeight,
-  ],
+  // フロートと本文の間（\textfloatsep 20pt minus 4pt）
+  ["table-t", "fallback", tpt(20) + leading],
+  ["figure-t", "fallback", tpt(20)],
   ...["figure-b", "table-b"].map(
-    (b): Gap => ["fallback", b, tpt(16) - leadingBelow],
+    (b): Gap => ["fallback", b, tpt(16) - leading],
   ),
   ...floatGaps,
 
-  // 本文中の図表（前後に \intextsep 12pt．前の行の深さ・後の行の \baselineskip を考慮する）
+  // 本文中の図表（前後に \intextsep 12pt）
   ...["figure-h", "table-h"].map(
-    (b): Gap => ["fallback", b, tpt(12 + JAPANESE_DEPTH) - leadingBelow],
+    (b): Gap => ["fallback", b, tpt(12) - leading],
   ),
-  ["figure-h", "fallback", tpt(12 + JAPANESE_DEPTH)],
-  ["table-h", "fallback", tpt(12) + leadingBelow],
+  ["figure-h", "fallback", tpt(12)],
+  ["table-h", "fallback", tpt(12) + leading],
   // リスト・verbatim 環境の前後
   ["fallback", "list", envBefore],
-  ["list", "fallback", envAfter],
+  ["list", "fallback", envAfter + leading],
   ["list", "list", envAfter],
   ["fallback", "code", envBefore],
-  ["code", "fallback", envAfter],
+  ["code", "fallback", envAfter + leading],
   ...listGaps,
-  [
-    "h2",
-    "h3",
-    gapBetween(
-      sectionBefore + sizes.large.lineHeight,
-      sizes.Large,
-      sizes.large,
-    ),
-  ],
-  [
-    "h3",
-    "h4",
-    gapBetween(
-      sectionBefore + sizes.normalsize.lineHeight,
-      sizes.large,
-      sizes.normalsize,
-    ),
-  ],
+  ["h2", "h3", sectionBefore],
+  ["h3", "h4", sectionBefore],
 ];
 
 export const documentStyle: Partial<DocumentStyle> = {
   size: "A4",
   padding: physical(
-    pageTop,
+    textTop,
     paper.width - textLeft - textWidth,
-    paper.height - pageBottom,
+    paper.height - textTop - textHeight,
     textLeft,
   ),
   block: {
     paragraph: paragraphStyle,
-    h1: chapterStyle,
-    h2: sectionStyle,
-    h3: subsectionStyle,
-    h4: subsubsectionStyle,
+    h1: h1Style,
+    h2: h2Style,
+    h3: h3Style,
+    h4: h4Style,
     caption: captionStyle,
     li1: listStyle(0, false),
     li2: listStyle(1, false),
@@ -481,7 +298,7 @@ export const documentStyle: Partial<DocumentStyle> = {
     // 脚注（\footnotesize：9pt，行送り 11pt）
     footnote: {
       ...paragraphStyle,
-      size: tpt(9 * JFM_SCALE),
+      size: tpt(9),
       lineHeight: tpt(11),
       indent: tpt(1.8 * 9),
       firstIndent: -tpt(1.8 * 9),

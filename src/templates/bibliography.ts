@@ -14,16 +14,9 @@ import {
   type ReferenceRecord,
 } from "@minitype/minitype";
 import { publications } from "../info.js";
-import {
-  black,
-  gapBetween,
-  italicFont,
-  labelSep,
-  latinEm,
-  paragraphStyle,
-  sizes,
-  tpt,
-} from "./style.js";
+import { black, labelSep, latinEm, paragraphStyle } from "./style.js";
+import { italicFont } from "./styles/font.js";
+import { tpt } from "./styles/utils.js";
 
 // 参考文献を src/references.bib から読み込み，引用順に番号を振る（junsrt.bst 相当）．
 // BibTeX の解析は minitype の parseBibtex（citation-js）に任せ，整形のみを本モジュールで行う．
@@ -287,17 +280,7 @@ export const bibliography = (): Block[] => {
       splitable: true,
       trimTrailingLeading: false,
       // 項目の間に \itemsep（4.5pt）+ \parsep（4.5pt）を空ける
-      gaps: [
-        [
-          "paragraph",
-          "paragraph",
-          gapBetween(
-            sizes.normalsize.lineHeight + tpt(9),
-            sizes.normalsize,
-            sizes.normalsize,
-          ),
-        ],
-      ],
+      gaps: [["paragraph", "paragraph", tpt(9)]],
     }),
   ];
 };
