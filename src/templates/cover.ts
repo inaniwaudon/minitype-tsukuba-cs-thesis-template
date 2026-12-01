@@ -83,7 +83,7 @@ export const cover = (): Flow => {
   );
   line(coverSpaces.author, xxxl, [thesis.author]);
   line(coverSpaces.degree, xxxl, [thesis.degree]);
-  line(coverSpaces.program, xxl, [`（${thesis.program}学位プログラム）`]);
+  line(coverSpaces.program, xxl, [`（${thesis.program}）`]);
   line(coverSpaces.advisor, xxl, ["指導教員", hbox(em(1), []), thesis.advisor]);
   line(coverSpaces.date, xxl, [thesis.yearAndMonth]);
 

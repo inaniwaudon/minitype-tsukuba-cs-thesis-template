@@ -1,5 +1,12 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { copyFile } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -12,6 +19,7 @@ import {
   footnoteTransformer,
   type Group,
   hbox,
+  type LabelCounterFormatContext,
   type MiniTypeOptions,
   minitype,
   newpage,
@@ -20,7 +28,12 @@ import {
 import { thesis } from "../info.js";
 import { bibliography } from "./bibliography.js";
 import { floatInfo } from "./components.js";
-import { type Content, loadContent } from "./content.js";
+import {
+  abstractFile,
+  type Content,
+  chapterFiles,
+  loadContent,
+} from "./content.js";
 import { cover } from "./cover.js";
 import {
   APPENDIX_HEADING_PREFIX,
@@ -191,6 +204,53 @@ const applyFloatMoves = (chapters: Blocks[], moves: Map<string, string>) => {
 };
 
 /**
+ * 章ごとに，コードブロックの連番（1 始まり）に対応するソースコード（Code 要素）の番号を求める．
+ * minitype はキャプションのないコードブロックも連番に数えるため，Code 要素のみを数えた番号に振り直す．
+ */
+const codeNumbers = (chapters: Blocks[]) => {
+  const result: number[][] = [];
+  for (const block of chapters.flat()) {
+    if (
+      "type" in block &&
+      block.type === "text" &&
+      block.textType === "h1" &&
+      !block.unnumbered
+    ) {
+      result.push([]);
+      continue;
+    }
+    const numbers = result.at(-1);
+    if (!numbers) {
+      continue;
+    }
+    const isCode = floatInfo(block)?.kind === "code";
+    if (isCode || ("type" in block && block.type === "code")) {
+      numbers.push((numbers.at(-1) ?? 0) + (isCode ? 1 : 0));
+    }
+  }
+  return result;
+};
+
+/**
+ * 図表等の番号を「章番号.連番」の形式で返す（章番号は `chapterNumber` で整形する）．
+ */
+const formatCounter = (
+  chapters: Blocks[],
+  chapterNumber: (index: number) => string,
+) => {
+  const numbers = codeNumbers(chapters);
+  return ({ type, index, headingIndex }: LabelCounterFormatContext) => {
+    const value =
+      type === "code"
+        ? (numbers[headingIndex[0] - 1]?.[index - 1] ?? index)
+        : index;
+    return headingIndex[0] === 0
+      ? String(value)
+      : `${chapterNumber(headingIndex[0])}.${value}`;
+  };
+};
+
+/**
  * 調整情報をもとに文書を構築する．
  */
 const build = async (adjustment: Adjustment) => {
@@ -198,7 +258,8 @@ const build = async (adjustment: Adjustment) => {
   // 本文と付録の章をまとめて扱い，ブロックの ID が重複しないようにする
   const allChapters = [...content.chapters, ...content.appendices];
   assignIds(allChapters);
-  const moved = applyFloatMoves(allChapters, adjustment.floatMoves);
+  const pruned = pruneAdjustment(adjustment, allChapters);
+  const moved = applyFloatMoves(allChapters, pruned.floatMoves);
   const chapters = moved.slice(0, content.chapters.length);
   const appendices = moved.slice(content.chapters.length);
   const chapterBody = (blocks: Blocks) => [
@@ -250,7 +311,7 @@ const build = async (adjustment: Adjustment) => {
       body: [
         cover(),
         newpage(),
-        ...abstractPage(content.abstract, adjustment.abstractLines),
+        ...abstractPage(content.abstract, pruned.abstractLines),
         clearpage(),
       ],
     },
@@ -270,7 +331,10 @@ const build = async (adjustment: Adjustment) => {
 
     // 本文（1, 2, ...）
     {
-      labelOptions: { counterResetAt: 1 },
+      labelOptions: {
+        counterResetAt: 1,
+        formatCounter: formatCounter(chapters, String),
+      },
       body: [
         nombre("arabic", MAIN_START),
         ...chapters.flatMap(chapterBody),
@@ -288,8 +352,7 @@ const build = async (adjustment: Adjustment) => {
     groups.push({
       labelOptions: {
         counterResetAt: 1,
-        formatCounter: ({ index, headingIndex }) =>
-          `${appendixLetter(headingIndex[0])}.${index}`,
+        formatCounter: formatCounter(appendices, appendixLetter),
       },
       body: [
         nombre("arabic", MAIN_START),
@@ -300,7 +363,11 @@ const build = async (adjustment: Adjustment) => {
   }
 
   await resolveTableWidths(options);
-  return { output: minitype(groups, documentStyle, options), chapters: moved };
+  return {
+    output: minitype(groups, documentStyle, options),
+    chapters: moved,
+    adjustment: pruned,
+  };
 };
 
 /**
@@ -395,20 +462,185 @@ const sameAdjustment = (current: Adjustment, next: Adjustment) => {
 };
 
 /**
+ * 調整情報から，現在の文書に存在しないフロート・ブロックを参照する移動を取り除く．
+ * 移動先は，フロートと同じ章のブロックに限る．
+ */
+const pruneAdjustment = (
+  adjustment: Adjustment,
+  chapters: Blocks[],
+): Adjustment => {
+  const valid = (label: string, target: string) =>
+    chapters.some(
+      (blocks) =>
+        blocks.some((block) => floatInfo(block)?.label === label) &&
+        (target === "end" ||
+          blocks.some((block) => (block as Block).id === target)),
+    );
+  const floatMoves = new Map(
+    [...adjustment.floatMoves].filter(([label, target]) =>
+      valid(label, target),
+    ),
+  );
+  return { ...adjustment, floatMoves };
+};
+
+// ------
+// 調整情報のキャッシュ
+// ------
+
+// 収束した調整情報をキャッシュし，次回の組版の初期値とする．
+// 入力の差分を検知し，変更のない章の調整情報のみを引き継ぐ．
+
+const cachePath = path.join(
+  root,
+  "node_modules/.cache/minitype-thesis/adjustment.json",
+);
+
+type Cache = {
+  /** すべての章に影響する入力のハッシュ． */
+  shared: string;
+  abstract: { hash: string; lines: number };
+  /** 章のファイル名 → 章の内容のハッシュと，章内のフロートの移動． */
+  chapters: Record<string, { hash: string; floatMoves: [string, string][] }>;
+};
+
+/**
+ * 入力のハッシュ．
+ */
+type Inputs = {
+  shared: string;
+  abstract: string;
+  /** 本文・付録の章（`build` の章と同じ順）． */
+  chapters: { file: string; hash: string }[];
+};
+
+/**
+ * ファイルの内容のハッシュを返す．存在しないファイルは無視する．
+ */
+const hashFiles = async (files: string[]) => {
+  const hash = createHash("sha256");
+  for (const file of files.filter((file) => existsSync(file))) {
+    hash.update(path.relative(root, file));
+    hash.update(await readFile(file));
+  }
+  return hash.digest("hex");
+};
+
+/**
+ * すべての章に影響する入力（テンプレート・論文情報・参考文献・画像）のファイルを返す．
+ */
+const sharedFiles = async () => {
+  const files = [
+    path.join(root, "src/info.ts"),
+    path.join(root, "src/references.bib"),
+  ];
+  for (const dir of ["src/templates", "src/assets"]) {
+    const entries = await readdir(path.join(root, dir), {
+      recursive: true,
+      withFileTypes: true,
+    }).catch(() => []);
+    files.push(
+      ...entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => path.join(entry.parentPath, entry.name)),
+    );
+  }
+  return files.sort();
+};
+
+/**
+ * 入力のハッシュを求める．
+ */
+const hashInputs = async (): Promise<Inputs> => {
+  const { chapters, appendices } = chapterFiles();
+  return {
+    shared: await hashFiles(await sharedFiles()),
+    abstract: await hashFiles([abstractFile()]),
+    chapters: await Promise.all(
+      [...chapters, ...appendices].map(async (file) => ({
+        file: path.basename(file),
+        hash: await hashFiles([file]),
+      })),
+    ),
+  };
+};
+
+/**
+ * キャッシュから，入力に変更のない部分の調整情報を読み込む．
+ */
+const loadAdjustment = async (inputs: Inputs): Promise<Adjustment> => {
+  const adjustment: Adjustment = { abstractLines: 6, floatMoves: new Map() };
+  let cache: Cache;
+  try {
+    cache = JSON.parse(await readFile(cachePath, "utf-8"));
+  } catch {
+    return adjustment;
+  }
+  if (cache.shared !== inputs.shared) {
+    return adjustment;
+  }
+  if (cache.abstract?.hash === inputs.abstract) {
+    adjustment.abstractLines = cache.abstract.lines;
+  }
+  for (const { file, hash } of inputs.chapters) {
+    const chapter = cache.chapters?.[file];
+    if (chapter?.hash === hash) {
+      for (const [label, target] of chapter.floatMoves) {
+        adjustment.floatMoves.set(label, target);
+      }
+    }
+  }
+  return adjustment;
+};
+
+/**
+ * 調整情報を章ごとにキャッシュに保存する．
+ */
+const saveAdjustment = async (
+  inputs: Inputs,
+  adjustment: Adjustment,
+  chapters: Blocks[],
+) => {
+  const cache: Cache = {
+    shared: inputs.shared,
+    abstract: { hash: inputs.abstract, lines: adjustment.abstractLines },
+    chapters: {},
+  };
+  inputs.chapters.forEach(({ file, hash }, i) => {
+    const labels = new Set(
+      (chapters[i] ?? []).map((block) => floatInfo(block)?.label),
+    );
+    cache.chapters[file] = {
+      hash,
+      floatMoves: [...adjustment.floatMoves].filter(([label]) =>
+        labels.has(label),
+      ),
+    };
+  });
+  await mkdir(path.dirname(cachePath), { recursive: true });
+  await writeFile(cachePath, JSON.stringify(cache));
+};
+
+/**
  * 調整情報が変化しなくなるまで組版を繰り返す．
  */
 const typeset = async () => {
-  let adjustment: Adjustment = { abstractLines: 6, floatMoves: new Map() };
+  const inputs = await hashInputs();
+  let adjustment = await loadAdjustment(inputs);
   for (let pass = 0; ; pass++) {
-    const { output, chapters } = await build(adjustment);
-    const next = inspect(await output.getLayout(), chapters, adjustment);
-    if (sameAdjustment(next, adjustment) || pass >= 4) {
-      return output;
+    const built = await build(adjustment);
+    const next = inspect(
+      await built.output.getLayout(),
+      built.chapters,
+      built.adjustment,
+    );
+    if (sameAdjustment(next, built.adjustment) || pass >= 4) {
+      await saveAdjustment(inputs, next, built.chapters);
+      return built.output;
     }
     adjustment = next;
   }
 };
 
 const output = await typeset();
-// 開発サーバでは，@minitype/vite-plugin が save() を置き換えてプレビューに送信する
 await output.save(path.join(root, "thesis.pdf"));

@@ -25,9 +25,11 @@ const listGaps: Gap[] = listItems.flatMap((before) =>
   listItems.map((after): Gap => [before, after, 2]),
 );
 
+const floatKinds = ["figure", "table", "code"];
+
 const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
-  ["figure", "table"].flatMap((before) =>
-    ["figure", "table"].map(
+  floatKinds.flatMap((before) =>
+    floatKinds.map(
       (after): Gap => [`${before}-${placement}`, `${after}-${placement}`, 4],
     ),
   ),
@@ -47,18 +49,20 @@ export const gaps: Gap[] = [
 
   // フロートと本文の間
   ["table-t", "fallback", 7.0 + leading],
+  ["code-t", "fallback", 7.0],
   ["figure-t", "fallback", 7.0],
-  ...["figure-b", "table-b"].map(
+  ...["figure-b", "table-b", "code-b"].map(
     (type): Gap => ["fallback", type, 5.62 - leading],
   ),
   ...floatGaps,
 
   // 本文中の図表
-  ...["figure-h", "table-h"].map(
-    (type): Gap => ["fallback", type, 4.22 - leading],
+  ...["figure-h", "table-h", "code-h"].map(
+    (type): Gap => ["fallback", type, 4 - leading],
   ),
-  ["figure-h", "fallback", 4.22],
-  ["table-h", "fallback", 4.22 + leading],
+  ["figure-h", "fallback", 4],
+  ["table-h", "fallback", 4 + leading],
+  ["code-h", "fallback", 4],
 
   // 説明リスト
   ["fallback", "description", envBefore],

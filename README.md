@@ -6,6 +6,13 @@
 
 ## 使用方法
 
+git clone して，clone したディレクトリを開きます．
+
+```bash
+git@github.com:inaniwaudon/minitype-tsukuba-cs-thesis-template.git
+cd minitype-tsukuba-cs-thesis-template
+```
+
 Node.js（v24）がインストールされた環境で，以下のコマンドを実行して依存関係をインストールします．
 
 ```bash
@@ -24,6 +31,17 @@ npm run build
 
 ```bash
 npm run dev
+```
+
+あるいは，Claude Code や Codex 等のコーディングエージェントに，以下のように指示をしても良いかもしれません．
+
+```txt
+https://github.com/inaniwaudon/minitype-tsukuba-cs-thesis-template のテンプレートをローカルに落としてきて，使えるようにしてください．
+
+また，提出する以下の修論の内容に合わせて，情報を編集してください．
+- 題目：＜修論の題目＞
+- 著者名：＜名前＞
+- 指導教員名：＜指導教員名＞
 ```
 
 ## ファイル構成
@@ -51,11 +69,11 @@ src/
 
 ## FAQ
 
-- どのような記法が使える？
+- どのような記法が使えますか？
   - 以下の記法が使えます．詳細については [src/chapters/02-format.mdx](src/chapters/02-format.mdx) を参照してください．
     - テキスト：強調，順序付きリスト，順序なしリスト，説明付きリスト，インラインコード，脚注，参考文献
     - 図表等：図（figure），表（table），コードブロック（lstlisting），インライン数式，ブロック数式，図表の相互参照
-- 自由に使える？
-  - 自由に使えます．他大学／学部／学科／研究科用に改変していただいても構いません．
-- 不具合が見つかった
-  - [Issues](https://github.com/inaniwaudon/minitype-tsukuba-cs-thesis-template/issues) か me(at)yokohama.dev までご一報願います．
+- 自由に使えますか？
+  - 自由に使用いただけます．他大学／学部／学科／研究科用に改変および再配布していただいても構いません．
+- 不具合が見つかりました
+  - [Issues](https://github.com/inaniwaudon/minitype-tsukuba-cs-thesis-template/issues) か me(at)yokohama.dev までご一報願います．知り合いであれば声を掛けていただいても大丈夫です．

@@ -10,22 +10,33 @@ import {
   hbox,
   type InlineOrExtender,
   image,
+  lstlisting,
   p,
   physical,
   ratio,
   ref,
+  solid,
+  vertical,
 } from "@minitype/minitype";
 import { type InlineChildren, InlineMath } from "@minitype/tsx";
 import { cite, publicationList } from "./bibliography.js";
-import { mathSymbolFont } from "./styles/font.js";
+import { fontSizes, mathSymbolFont } from "./styles/font.js";
 import {
+  black,
   captionStyle,
   labelSep,
   leftMargins,
+  lineWidth,
   paragraphStyle,
   textWidth,
 } from "./styles/index.js";
-import { createTable, type MdTable, type MdTableCell } from "./table.js";
+import {
+  type ColumnSpec,
+  createTable,
+  type MdTable,
+  type MdTableCell,
+  type RuleCount,
+} from "./table.js";
 
 // ------
 // 共通
@@ -115,7 +126,7 @@ const mathSymbols: Record<string, string> = {
  * - インライン数式：記号 1 文字からなるものは数式記号フォントで，それ以外は数式として組む
  * - コードブロック・ディスプレイ数式：tsx の既定の `<pre>` の変換に委ねる
  */
-export const Code = ({
+export const mdCode = ({
   className,
   children,
   "data-code-type": dataCodeType,
@@ -141,7 +152,8 @@ export const Code = ({
     _type: "mdxCode",
     ...(lang !== undefined && { lang }),
     ...(typeof dataMeta === "string" && { meta: dataMeta }),
-    content: source,
+    // コードフェンスの内容の末尾には改行が付くため，空行として組まれないように除く
+    content: source.replace(/\n$/, ""),
   } as unknown as Block;
 };
 
@@ -264,10 +276,20 @@ const resolveSrc = (src: string) => {
 };
 
 /**
+ * コードブロックの上下の罫線とコードの間の空き（mm）．
+ */
+const codeRulePadding = 1;
+
+/**
+ * ソースコードのキャプションの後に確保するコードの行数．
+ */
+const codeNeedLines = 3;
+
+/**
  * キャプション（「図 2.1: 図の例」）を生成する．
  */
 const captionBlock = (
-  kind: "図" | "表",
+  kind: "図" | "表" | "ソースコード",
   label: string,
   caption: InlineChildren,
 ): Block => {
@@ -283,7 +305,16 @@ const captionBlock = (
         ...toInlines(caption),
       ],
     ],
-    style: captionStyle,
+    style:
+      kind === "ソースコード"
+        ? {
+            ...captionStyle,
+            // キャプションのみがページ末尾に残らないよう，コードを数行組める空きを確保する
+            splitable: false,
+            needspace:
+              2 + codeRulePadding + codeNeedLines * fontSizes.base.lineHeight,
+          }
+        : captionStyle,
   } as Block;
 };
 
@@ -291,7 +322,7 @@ const captionBlock = (
  * 図表のブロックの情報．目次の生成やフロートの配置の調整に用いる．
  */
 export type FloatMeta = {
-  kind: "figure" | "table";
+  kind: "figure" | "table" | "code";
   label: string;
   caption: InlineOrExtender[];
   placement: Placement;
@@ -300,7 +331,7 @@ export type FloatMeta = {
 const floatRegistry = new WeakMap<object, FloatMeta>();
 
 /**
- * ブロックが図表（FigureFloat，TableFloat）であれば，その情報を返す．
+ * ブロックが図表（Figure，Table，Code 要素）であれば，その情報を返す．
  */
 export const floatInfo = (block: unknown) => {
   return typeof block === "object" && block !== null
@@ -313,18 +344,20 @@ export const floatInfo = (block: unknown) => {
  * 一部の値は sample-jp-utf8 の組版結果からの実測値である．
  */
 const floatBoxStyle = (meta: FloatMeta) => {
-  const captionFirst = meta.kind === "table";
+  const captionFirst = meta.kind !== "figure";
   return {
-    splitable: false,
+    // 本文中（h）のソースコードは改ページを許す
+    splitable: meta.kind === "code" && meta.placement === "h",
     trimTrailingLeading: false,
     gapRole: `${meta.kind}-${meta.placement}`,
-    // 上端：表はキャプションの前に 10pt の空きを入れる
+    // 上端：表・コードはキャプションの前に 10pt の空きを入れる
     padding: physical(captionFirst ? 3.51 : 0, 0, 0, 0),
     gaps: [
       // 図の下端からキャプションの上端まで（実測値）
       ["image", "caption", 6.76],
       // キャプションの行から表の罫線まで
       ["caption", "table", -0.18],
+      ["caption", "lstlisting", 2],
     ] as Gap[],
   };
 };
@@ -349,7 +382,7 @@ const wrapFloat = (
  * 図を生成する．
  * 画像は中央に配置し，キャプションを下に置く．
  */
-export const FigureFloat = ({
+export const Figure = ({
   src,
   width = 1,
   caption,
@@ -376,72 +409,158 @@ export const FigureFloat = ({
 };
 
 /**
+ * 列の指定（例：`|l|c|lp{3cm}|`）を解析する．
+ * - `l`，`c`，`r`：左揃え，中央揃え，右揃え（列幅は内容の自然幅）
+ * - `lp{幅}`，`cp{幅}`，`rp{幅}`：列の内容の幅を指定した左揃え，中央揃え，右揃えの列．幅は図の幅と同様に指定する
+ * - `|`，`||`：縦罫線（一重線，二重線）
+ */
+const parseColumns = (spec: string, label: string) => {
+  const columns: ColumnSpec[] = [];
+  const verticalRules: RuleCount[] = [0];
+  const pattern = /\s*(?:(\|+)|([lcr])(?:p\{([^}]*)\})?)/y;
+  let index = 0;
+  while (index < spec.trimEnd().length) {
+    pattern.lastIndex = index;
+    const match = pattern.exec(spec);
+    if (!match) {
+      throw new Error(`Table（${label}）の columns の指定が不正です：${spec}`);
+    }
+    index = pattern.lastIndex;
+    if (match[1]) {
+      const count = verticalRules.length - 1;
+      verticalRules[count] = Math.min(
+        verticalRules[count] + match[1].length,
+        2,
+      ) as RuleCount;
+      continue;
+    }
+    columns.push({
+      align: ({ l: "left", c: "center", r: "right" } as const)[
+        match[2] as "l" | "c" | "r"
+      ],
+      ...(match[3] !== undefined && { width: parseLength(match[3]) }),
+    });
+    verticalRules.push(0);
+  }
+  return { columns, verticalRules };
+};
+
+/**
  * 表を生成する．
  * 子要素には Markdown の表を記述する．キャプションは表の上に置く．
- * 縦罫線は既定では引かず，`verticalRules` を指定した場合のみ引く．
- * 表の幅は既定では内容の自然幅とし，`width` を指定した場合はその幅に列幅を調整する．
+ * 列の揃え・幅と縦罫線は，`columns` に LaTeX の tabular 環境と同様の形式で指定する（{@link parseColumns}）．
+ * 横罫線は，表の上端，見出し行の下，表の下端に引く．
+ * 罫線行（`---` または `===` のみの行）を記述した場合は，その位置にのみ横罫線を引く．
+ * 表の幅は列幅の合計とする．
  */
-export const TableFloat = ({
+export const Table = ({
   caption,
   label,
   place = "h",
-  verticalRules = false,
-  width,
+  columns,
   children,
 }: {
   caption: InlineChildren;
   label: string;
   place?: Placement;
-  verticalRules?: boolean;
-  width?: string | number;
+  columns?: string;
   children?: unknown;
 }) => {
   const tables = flatten(children).filter((value) =>
     hasType<MdTable>(value, "mdTable"),
   );
   if (tables.length !== 1) {
-    throw new Error(`TableFloat（${label}）には表を 1 つ記述してください．`);
+    throw new Error(`Table（${label}）には表を 1 つ記述してください．`);
   }
   return wrapFloat(
     [
       captionBlock("表", label, caption),
       createTable(tables[0], label, {
-        verticalRules,
-        width: width === undefined ? undefined : parseLength(width),
+        ...(columns !== undefined && parseColumns(columns, label)),
       }),
     ],
     { kind: "table", label, caption: toInlines(caption), placement: place },
   );
 };
 
+/**
+ * 行番号とコードの間の空き（mm）．
+ */
+const lineNumberSep = 8;
+
+/**
+ * 行番号の数字 1 桁の幅（mm）．Noto Sans Mono の字幅（0.6 em）に ttFont の拡大率（0.95）を掛けた値．
+ */
+const lineNumberDigitWidth = 0.6 * 0.95 * fontSizes.base.size;
+
+/**
+ * キャプション付きのコードブロックを生成する．
+ * 子要素にはコードブロック（```）を 1 つ記述する．キャプションは上に置き，コードブロックの上下に罫線を引いて行番号を付ける．
+ */
+export const Code = ({
+  caption,
+  label,
+  place = "h",
+  children,
+}: {
+  caption: InlineChildren;
+  label: string;
+  place?: Placement;
+  children?: unknown;
+}) => {
+  const codes = flatten(children).filter(
+    (value): value is Block =>
+      typeof value === "object" &&
+      value !== null &&
+      (value as Block).type === "code",
+  );
+  if (codes.length !== 1) {
+    throw new Error(
+      `Code（${label}）にはコードブロックを 1 つ記述してください．`,
+    );
+  }
+  const { lines, lang } = codes[0] as Extract<Block, { type: "code" }>;
+  const code = lstlisting(lines, {
+    lang,
+    label,
+    style: {
+      // コードブロックの上下に罫線を引く
+      border: vertical(solid(lineWidth, black)),
+      lineNumberPadding: physical(
+        codeRulePadding,
+        lineNumberSep,
+        codeRulePadding,
+        0,
+      ),
+      codePadding: physical(codeRulePadding, 0),
+      // 既定の列幅は字幅を小さく見積もっており，2 桁以上の行番号が折り返されるため明示する
+      lineNumberColumnWidth:
+        lineNumberSep +
+        String(lines.length).length * lineNumberDigitWidth +
+        0.1,
+    },
+  });
+  return wrapFloat([captionBlock("ソースコード", label, caption), code], {
+    kind: "code",
+    label,
+    caption: toInlines(caption),
+    placement: place,
+  });
+};
+
 // ------
 // Markdown の表
 // ------
-
-type CellProps = {
-  children?: unknown;
-  align?: string;
-  style?: { textAlign?: string };
-};
-
-/**
- * セルの揃えを求める．
- */
-const alignOf = ({ align, style }: CellProps): MdTableCell["align"] => {
-  const value = align ?? style?.textAlign;
-  return value === "right" ? "right" : value === "center" ? "center" : "left";
-};
 
 type MdRow = { readonly _type: "mdRow"; cells: MdTableCell[] };
 
 /**
  * Markdown の表のセルを生成する．
  */
-const mdCell = (props: CellProps): MdTableCell => {
+const mdCell = ({ children }: { children?: unknown }): MdTableCell => {
   return {
     _type: "mdCell",
-    inlines: toInlines(props.children),
-    align: alignOf(props),
+    inlines: toInlines(children),
   };
 };
 

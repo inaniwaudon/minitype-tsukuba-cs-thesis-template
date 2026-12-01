@@ -2,6 +2,7 @@ import {
   type Border,
   type Box,
   box,
+  double,
   type InlineOrExtender,
   minitype,
   p,
@@ -25,7 +26,6 @@ import {
 export type MdTableCell = {
   readonly _type: "mdCell";
   inlines: InlineOrExtender[];
-  align: "left" | "center" | "right";
 };
 
 export type MdTable = {
@@ -33,7 +33,23 @@ export type MdTable = {
   rows: MdTableCell[][];
 };
 
+/**
+ * 列の指定．
+ */
+export type ColumnSpec = {
+  /** セル内の揃え． */
+  align: "left" | "center" | "right";
+  /** 列の内容の幅（mm）．省略した場合は内容の自然幅とする． */
+  width?: number;
+};
+
+/**
+ * 罫線の本数（0：なし，1：一重線，2：二重線）．
+ */
+export type RuleCount = 0 | 1 | 2;
+
 const tabcolsep = 2.11;
+const doubleRuleSep = 0.7;
 
 /**
  * 行の高さは行送りの倍率 × 行送りとする．
@@ -55,11 +71,179 @@ const cellTextStyle: Partial<TextStyle> = {
 const noBorder = { color: black, styles: [] } as unknown as Border;
 
 /**
- * 行の上端に罫線を引くかどうかを判定する．
- * 表の上端，見出し行の下，表の下端に引く．
+ * 罫線の本数から罫線を返す．
  */
-const hasRule = (row: number, count = Number.POSITIVE_INFINITY) => {
-  return row === 0 || row === 1 || row === count;
+const ruleBorder = (count: RuleCount | undefined) => {
+  return count === 2
+    ? double(lineWidth, black, doubleRuleSep)
+    : count === 1
+      ? solid(lineWidth, black)
+      : noBorder;
+};
+
+/**
+ * 罫線の太さ（mm）を返す．
+ */
+const ruleWidth = (count: RuleCount | undefined) => {
+  return count === 2
+    ? 2 * lineWidth + doubleRuleSep
+    : count === 1
+      ? lineWidth
+      : 0;
+};
+
+/**
+ * Markdown の表の行をセルの文字列に分割する．
+ */
+const splitCells = (line: string) => {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim());
+};
+
+/**
+ * 罫線行（全てのセルが `---` または `===` の行）の罫線の本数を返す．罫線行でなければ 0 を返す．
+ * セルの内容としての `-` 等と区別するため，記号は 3 文字以上とする．
+ * 列の揃えは `Table` 要素の `columns` で指定するため，`:---` 等の揃えの指定はエラーとする．
+ */
+const ruleLineCount = (line: string): RuleCount => {
+  const cells = splitCells(line);
+  if (cells.every((cell) => /^:?(?:-+|={3,}):?$/.test(cell))) {
+    if (cells.some((cell) => /^:|:$/.test(cell))) {
+      throw new Error(
+        `表の列の揃えは Table 要素の columns 属性で指定してください：${line.trim()}`,
+      );
+    }
+  }
+  return cells.every((cell) => /^-{3,}$/.test(cell))
+    ? 1
+    : cells.every((cell) => /^={3,}$/.test(cell))
+      ? 2
+      : 0;
+};
+
+/**
+ * Markdown の区切り行（2 行目）かどうかを判定する．
+ */
+const isDelimiterLine = (line: string | undefined) => {
+  return (
+    line !== undefined && splitCells(line).every((cell) => /^-+$/.test(cell))
+  );
+};
+
+/**
+ * `Table` 要素内の表の行を，remark-gfm で解釈できる表に変換する．
+ * 区切り行（2 行目）以外に罫線行がない場合は，通常の Markdown の表としてそのまま返す．
+ * それ以外の場合は，罫線行を横罫線を表す行（`\hline`）に置き換え，1 行目の直後に区切り行を挿入する．
+ */
+const convertRuleLines = (lines: string[]) => {
+  const counts = lines.map(ruleLineCount);
+  if (
+    isDelimiterLine(lines[1]) &&
+    counts.every((count, i) => i === 1 || count === 0)
+  ) {
+    return lines;
+  }
+  const columnCount = Math.max(
+    1,
+    ...lines
+      .filter((_, i) => counts[i] === 0)
+      .map((line) => splitCells(line).length),
+  );
+  const delimiter = new Array<string>(columnCount).fill("---");
+  const hline = ["\\hline", ...new Array<string>(columnCount - 1).fill("")];
+  const rows = lines.flatMap((line, i) =>
+    new Array<string>(counts[i] === 0 ? 1 : counts[i]).fill(
+      counts[i] === 0 ? line : `| ${hline.join(" | ")} |`,
+    ),
+  );
+  rows.splice(1, 0, `| ${delimiter.join(" | ")} |`);
+  return rows;
+};
+
+/**
+ * MDX のソースのうち，`Table` 要素内の表に記述された罫線行を変換する（{@link convertRuleLines}）．
+ * remark-gfm では 2 行目が区切り行でなければ表として解釈されないため，MDX の評価前に変換する．
+ * コードブロック内は変換しない．
+ */
+export const preprocessTables = (source: string) => {
+  const output: string[] = [];
+  let fence: string | null = null;
+  let inTable = false;
+  let tableLines: string[] = [];
+  const flush = () => {
+    if (tableLines.length > 0) {
+      output.push(...convertRuleLines(tableLines));
+      tableLines = [];
+    }
+  };
+  for (const line of source.split("\n")) {
+    const fenceMatch = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (fence !== null) {
+      if (fenceMatch?.[1].startsWith(fence)) {
+        fence = null;
+      }
+      output.push(line);
+      continue;
+    }
+    if (inTable && /^\s*\|/.test(line)) {
+      tableLines.push(line);
+      continue;
+    }
+    flush();
+    if (fenceMatch !== null) {
+      fence = fenceMatch[1];
+    } else if (/^\s*<Table[\s>]/.test(line)) {
+      inTable = true;
+    } else if (/^\s*<\/Table>/.test(line)) {
+      inTable = false;
+    }
+    output.push(line);
+  }
+  flush();
+  return output.join("\n");
+};
+
+/**
+ * 横罫線を表す行（先頭のセルが `\hline` で，他のセルが空の行）かどうかを判定する．
+ */
+const isHlineRow = (row: MdTableCell[]) => {
+  const text = (cell: MdTableCell) =>
+    cell.inlines.every((inline) => typeof inline === "string")
+      ? cell.inlines.join("").trim()
+      : null;
+  return (
+    row.length > 0 &&
+    text(row[0]) === "\\hline" &&
+    row.slice(1).every((cell) => text(cell) === "")
+  );
+};
+
+/**
+ * Markdown の表の行から横罫線を表す行を取り除き，各行の上端の罫線の本数を求める．
+ * `\hline` の行が 1 つもない場合は，表の上端，見出し行の下，表の下端に罫線を引く．
+ * `\hline` の行を連続して記述した場合は二重線とする．
+ */
+const splitHlines = (md: MdTable) => {
+  const rows: MdTableCell[][] = [];
+  const rules: RuleCount[] = [0];
+  for (const row of md.rows) {
+    if (isHlineRow(row)) {
+      rules[rows.length] = Math.min(rules[rows.length] + 1, 2) as RuleCount;
+    } else {
+      rows.push(row);
+      rules.push(0);
+    }
+  }
+  if (rows.length === md.rows.length) {
+    rules[0] = 1;
+    rules[Math.min(1, rows.length)] = 1;
+    rules[rows.length] = 1;
+  }
+  return { rows, rules };
 };
 
 /**
@@ -68,9 +252,8 @@ const hasRule = (row: number, count = Number.POSITIVE_INFINITY) => {
 const pendingTables: {
   table: Table;
   wrapper: Box;
-  md: MdTable;
-  /** 表全体の幅（mm）．省略した場合は内容の自然幅とする． */
-  width?: number;
+  rows: MdTableCell[][];
+  columns: ColumnSpec[];
 }[] = [];
 
 /**
@@ -89,41 +272,54 @@ export const createTable = (
   md: MdTable,
   label: string,
   {
-    verticalRules = false,
-    width,
-  }: { verticalRules?: boolean; width?: number } = {},
+    columns = [],
+    verticalRules = [],
+  }: {
+    /** 列の指定．省略した列は左揃え・内容の自然幅とする． */
+    columns?: ColumnSpec[];
+    /** 列の左端（最後の要素は表の右端）の縦罫線の本数．省略した箇所には引かない． */
+    verticalRules?: RuleCount[];
+  } = {},
 ): Box => {
-  const columnCount = Math.max(...md.rows.map((row) => row.length));
+  const { rows, rules } = splitHlines(md);
+  if (rows.length === 0) {
+    throw new Error(`表（${label}）に行がありません．`);
+  }
+  const columnCount = Math.max(...rows.map((row) => row.length));
+  if (columns.length > columnCount) {
+    throw new Error(
+      `表（${label}）の列の指定（${columns.length} 列）が表の列数（${columnCount} 列）を超えています．`,
+    );
+  }
+  const alignOf = (column: number) => columns[column]?.align ?? "left";
   const style: Partial<TableStyle> = {
     align: "center",
     columnWidths: Array.from({ length: columnCount }, () => 10),
     // 横罫線は罫線の太さだけ行の間隔を広げるため，罫線に接する行のパディングに罫線の太さの半分を加える
     cellPadding: (row) =>
       physical(
-        cellPaddingTop + (hasRule(row) ? lineWidth / 2 : 0),
+        cellPaddingTop + ruleWidth(rules[row]) / 2,
         tabcolsep,
-        hasRule(row + 1, md.rows.length) ? lineWidth / 2 : 0,
+        ruleWidth(rules[row + 1]) / 2,
         tabcolsep,
       ),
-    // 縦罫線は既定では引かず，verticalRules を指定した場合のみ列の間と左右の端に引く
-    verticalBorders: verticalRules ? solid(lineWidth, black) : noBorder,
-    horizontalBorders: (row, count) =>
-      hasRule(row, count) ? solid(lineWidth, black) : noBorder,
-    textStyle: (row, column) => ({
+    verticalBorders: (column) => ruleBorder(verticalRules[column]),
+    horizontalBorders: (row) => ruleBorder(rules[row]),
+    textStyle: (_, column) => ({
       ...cellTextStyle,
-      align: md.rows[row]?.[column]?.align ?? "left",
+      align: alignOf(column),
     }),
     splitable: false,
   };
   const table: Table = {
     type: "table",
     label,
-    rows: md.rows.map((row) =>
-      row.map((cell) => ({
+    rows: rows.map((row) =>
+      row.map((cell, j) => ({
         type: "tableCell",
         // セルの末尾の行送りが削られないよう，ボックスで包む
         block: box(
-          [p([cell.inlines], { ...cellTextStyle, align: cell.align })],
+          [p([cell.inlines], { ...cellTextStyle, align: alignOf(j) })],
           {
             trimTrailingLeading: false,
           },
@@ -138,7 +334,7 @@ export const createTable = (
     blocks: [table],
     style: { align: "center", inlineSize: 10, gapRole: "table" },
   };
-  pendingTables.push({ table, wrapper, md, width });
+  pendingTables.push({ table, wrapper, rows, columns });
   return wrapper;
 };
 
@@ -148,32 +344,13 @@ export const createTable = (
 const MEASURE_PITCH = 10;
 
 /**
- * 自然幅の列幅を，表全体の幅が `width` になるように調整する．
- * 広げる場合は余りを各列に等分し，
- * 狭める場合は各列の内容の幅を自然幅に比例して縮める（セル内の文字列は折り返される）．
- */
-const fitColumnWidths = (natural: number[], width: number) => {
-  const total = natural.reduce((sum, value) => sum + value, 0);
-  if (width >= total) {
-    const extra = (width - total) / natural.length;
-    return natural.map((value) => value + extra);
-  }
-  const content = natural.map((value) => value - 2 * tabcolsep);
-  const contentTotal = content.reduce((sum, value) => sum + value, 0);
-  const available = Math.max(0, width - 2 * tabcolsep * natural.length);
-  return content.map(
-    (value) => (value * available) / contentTotal + 2 * tabcolsep,
-  );
-};
-
-/**
  * 登録された表の各セルの自然幅を計測し，列幅（自然幅の最大値 + 列の左右の余白）を設定する．
- * 表の幅が指定されている場合は，{@link fitColumnWidths} で列幅を調整する．
+ * 幅を指定した列は，指定した幅に列の左右の余白を加えた幅とする．
  */
 export const resolveTableWidths = async (
   options: Parameters<typeof minitype>[2],
 ) => {
-  const cells = pendingTables.flatMap(({ md }) => md.rows.flat());
+  const cells = pendingTables.flatMap(({ rows }) => rows.flat());
   if (cells.length === 0) {
     return;
   }
@@ -209,19 +386,19 @@ export const resolveTableWidths = async (
     widths[index] = Math.max(widths[index], end);
   }
   let offset = 0;
-  for (const { table, wrapper, md, width } of pendingTables) {
-    const columnCount = Math.max(...md.rows.map((row) => row.length));
+  for (const { table, wrapper, rows, columns } of pendingTables) {
+    const columnCount = Math.max(...rows.map((row) => row.length));
     const columnWidths = new Array<number>(columnCount).fill(0);
-    for (const row of md.rows) {
+    for (const row of rows) {
       row.forEach((_, column) => {
         columnWidths[column] = Math.max(columnWidths[column], widths[offset]);
         offset++;
       });
     }
     // 浮動小数点の誤差でセル内が折り返さないよう，わずかな余裕を加える
-    const natural = columnWidths.map((value) => value + 2 * tabcolsep + 1e-6);
-    const widthsWithSep =
-      width === undefined ? natural : fitColumnWidths(natural, width);
+    const widthsWithSep = columnWidths.map(
+      (value, i) => (columns[i]?.width ?? value) + 2 * tabcolsep + 1e-6,
+    );
     table.style = { ...table.style, columnWidths: widthsWithSep };
     wrapper.style = {
       ...wrapper.style,
