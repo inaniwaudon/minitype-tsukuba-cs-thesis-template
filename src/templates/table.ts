@@ -2,6 +2,7 @@ import {
   type Border,
   type Box,
   box,
+  cell,
   double,
   type InlineOrExtender,
   minitype,
@@ -11,6 +12,7 @@ import {
   type Table,
   type TableStyle,
   type TextStyle,
+  table,
 } from "@minitype/minitype";
 import { fontSizes, leading } from "./styles/font.js";
 import {
@@ -311,30 +313,30 @@ export const createTable = (
     }),
     splitable: false,
   };
-  const table: Table = {
-    type: "table",
-    label,
-    rows: rows.map((row) =>
-      row.map((cell, j) => ({
-        type: "tableCell",
-        // セルの末尾の行送りが削られないよう，ボックスで包む
-        block: box(
-          [p([cell.inlines], { ...cellTextStyle, align: alignOf(j) })],
-          {
-            trimTrailingLeading: false,
-          },
+  const tableBlock: Table = {
+    ...table(
+      rows.map((row) =>
+        row.map((mdCell, j) =>
+          // セルの末尾の行送りが削られないよう，ボックスで包む
+          cell(
+            box(
+              [p([mdCell.inlines], { ...cellTextStyle, align: alignOf(j) })],
+              { trimTrailingLeading: false },
+            ),
+          ),
         ),
-      })),
+      ),
+      style,
     ),
-    style,
+    label,
   };
   // 列幅を固定した表は版面の中央に配置されないため，ボックスで中央に寄せる
-  const wrapper: Box = {
-    type: "box",
-    blocks: [table],
-    style: { align: "center", inlineSize: 10, gapRole: "table" },
-  };
-  pendingTables.push({ table, wrapper, rows, columns });
+  const wrapper = box([tableBlock], {
+    align: "center",
+    inlineSize: 10,
+    gapRole: "table",
+  });
+  pendingTables.push({ table: tableBlock, wrapper, rows, columns });
   return wrapper;
 };
 

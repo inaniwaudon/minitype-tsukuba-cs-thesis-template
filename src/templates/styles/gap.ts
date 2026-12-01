@@ -43,14 +43,21 @@ const floatAfter = (kind: string) => {
   return kind === "figure" ? envAfter : envAfter + leading;
 };
 
-const floatGaps: Gap[] = ["t", "b"].flatMap((placement) =>
-  floatKinds.flatMap((before) =>
-    floatKinds.map(
-      (after): Gap => [
-        `${before}-${placement}`,
-        `${after}-${placement}`,
-        floatAfter(before),
-      ],
+/**
+ * フロート間のギャップ．
+ * b のフロートが次ページの上端に送られ，t のフロートと隣接する場合があるため，配置の組み合わせをすべて定義する．
+ */
+const floatPlacements = ["t", "b"];
+const floatGaps: Gap[] = floatPlacements.flatMap((beforePlacement) =>
+  floatPlacements.flatMap((afterPlacement) =>
+    floatKinds.flatMap((before) =>
+      floatKinds.map(
+        (after): Gap => [
+          `${before}-${beforePlacement}`,
+          `${after}-${afterPlacement}`,
+          floatAfter(before),
+        ],
+      ),
     ),
   ),
 );
@@ -68,6 +75,10 @@ export const gaps: Gap[] = [
   ["figure-t", "fallback", floatAfter("figure")],
   ["table-t", "fallback", floatAfter("table")],
   ["code-t", "fallback", floatAfter("code")],
+  // 次ページの上端に送られた b のフロートと本文の間
+  ["figure-b", "fallback", floatAfter("figure")],
+  ["table-b", "fallback", floatAfter("table")],
+  ["code-b", "fallback", floatAfter("code")],
   ["fallback", "figure-b", envBefore],
   ["fallback", "table-b", envBefore],
   ["fallback", "code-b", envBefore],

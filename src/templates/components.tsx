@@ -4,6 +4,7 @@ import {
   type Block,
   type BlockExtender,
   box,
+  caption,
   command,
   float,
   type Gap,
@@ -289,31 +290,28 @@ const codeNeedLines = 3;
 const captionBlock = (
   kind: "図" | "表" | "ソースコード",
   label: string,
-  caption: InlineChildren,
+  body: InlineChildren,
 ): Block => {
-  return {
-    type: "text",
-    textType: "caption",
-    lines: [
+  return caption(
+    [
       [
         // 「図」と番号の間は和欧文間のアキ（minitype の既定）とする
         kind,
         ref(label),
         ": ",
-        ...toInlines(caption),
+        ...toInlines(body),
       ],
     ],
-    style:
-      kind === "ソースコード"
-        ? {
-            ...captionStyle,
-            // キャプションのみがページ末尾に残らないよう，コードを数行組める空きを確保する
-            splitable: false,
-            needspace:
-              2 + codeRulePadding + codeNeedLines * fontSizes.base.lineHeight,
-          }
-        : captionStyle,
-  } as Block;
+    kind === "ソースコード"
+      ? {
+          ...captionStyle,
+          // キャプションのみがページ末尾に残らないよう，コードを数行組める空きを確保する
+          splitable: false,
+          needspace:
+            2 + codeRulePadding + codeNeedLines * fontSizes.base.lineHeight,
+        }
+      : captionStyle,
+  );
 };
 
 /**

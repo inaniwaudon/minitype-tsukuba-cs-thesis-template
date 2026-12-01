@@ -12,6 +12,7 @@ import {
   parseBibtex,
   type Reference,
   type ReferenceRecord,
+  url,
 } from "@minitype/minitype";
 import { publications } from "../info.js";
 import { fontSizes, italicFont } from "./styles/font.js";
@@ -175,7 +176,7 @@ const formatEntry = (
       break;
     case "webpage":
       blocks.push(items(title));
-      blocks.push(items(ref.url, year));
+      blocks.push(items(ref.url ? [url(ref.url)] : "", year));
       break;
     case "misc":
       blocks.push(items(title));

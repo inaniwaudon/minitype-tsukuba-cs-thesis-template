@@ -1,8 +1,8 @@
 # minitype-tsukuba-cs-thesis-template
 
-筑波大学大学院 理工情報生命学術院 システム情報工学研究群 情報理工学位プログラムの修士論文を，[minitype](https://typeset.jp) を用いて MDX（Markdown + JSX）で記述するためのテンプレートです．
+筑波大学大学院 理工情報生命学術院 システム情報工学研究群の修士論文を，[minitype](https://typeset.jp) を用いて MDX（Markdown + JSX）で記述するためのテンプレートです．
 
-本テンプレートは，公式に配布されている[作成要項及び記入例](https://www.sie.tsukuba.ac.jp/student/thesis/after2020)，ならびに [LaTeX サンプル](https://www.sie.tsukuba.ac.jp/wp2/wp-content/uploads/1-2_M_tex_2020_jp.zip)に概ね準拠するよう作成されています．
+本テンプレートは，公式に配布されている[作成要領及び記載例](https://www.sie.tsukuba.ac.jp/wp2/wp-content/uploads/All_M_sample_aft2020_jp.pdf)，ならびに [LaTeX サンプル](https://www.sie.tsukuba.ac.jp/wp2/wp-content/uploads/1-2_M_tex_2020_jp.zip)に概ね準拠するよう作成されています．
 
 ## 使用方法
 
@@ -71,9 +71,19 @@ src/
 
 - どのような記法が使えますか？
   - 以下の記法が使えます．詳細については [src/chapters/02-format.mdx](src/chapters/02-format.mdx) を参照してください．
-    - テキスト：強調，順序付きリスト，順序なしリスト，説明付きリスト，インラインコード，脚注，参考文献
-    - 図表等：図（figure），表（table），コードブロック（lstlisting），インライン数式，ブロック数式，図表の相互参照
-- 自由に使えますか？
-  - 自由に使用いただけます．他大学／学部／学科／研究科用に改変および再配布していただいても構いません．
-- 不具合が見つかりました
+    - テキスト：強調，インラインコード，脚注，参考文献
+    - リスト：順序なし／順序付き／説明付きリスト
+    - 図表等：図，表，コードブロック，インライン数式，ブロック数式，図表の相互参照
+    - レイアウト：垂直方向のスペース，改ページ
+
+- 図表や概要の配置の行数がおかしい
+  - これらの組版の調整結果は `node_modules/.cache/minitype-thesis/` にキャッシュされ，次回の組版に引き継がれます．以下のコマンドでキャッシュを削除してから，再度コンパイルしてください．
+    ```bash
+    rm -rf node_modules/.cache/minitype-thesis
+    ```
+
+- テンプレートは自由に使えますか？
+  - 自由に使用いただけます．他大学／学部／学科／研究群用に改変および再配布していただいても構いません．
+
+- 不具合が見つかった
   - [Issues](https://github.com/inaniwaudon/minitype-tsukuba-cs-thesis-template/issues) か me(at)yokohama.dev までご一報願います．知り合いであれば声を掛けていただいても大丈夫です．

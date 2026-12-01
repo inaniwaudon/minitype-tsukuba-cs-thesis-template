@@ -1,7 +1,9 @@
 import {
   type Block,
   type BlockExtender,
+  box,
   type Flow,
+  h1,
   type LabelMap,
   p,
   type TextStyle,
@@ -95,12 +97,7 @@ export const abstractPage = (
     },
     // 5mm 空けて本文が続く
     vspace(5),
-    {
-      type: "box",
-      id: "abstract-body",
-      blocks: body,
-      style: { splitable: true },
-    } as Block,
+    { ...box(body, { splitable: true }), id: "abstract-body" },
   ];
 };
 
@@ -137,17 +134,7 @@ export const chapterSpace = () => {
  * 章見出しと同じ体裁の番号なし見出しを生成する．
  */
 export const unnumberedChapter = (title: string, id: string): Block[] => {
-  return [
-    chapterSpace(),
-    {
-      type: "text",
-      textType: "h1",
-      lines: [[title]],
-      unnumbered: true,
-      id,
-      style: h1Style,
-    },
-  ];
+  return [chapterSpace(), { ...h1([[title]], h1Style), unnumbered: true, id }];
 };
 
 // ------

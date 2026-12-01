@@ -8,12 +8,7 @@ import {
   type InlineOrExtender,
   newpage,
 } from "@minitype/minitype";
-import {
-  Command,
-  evaluateMdxString,
-  Fn,
-  type InlineChildren,
-} from "@minitype/tsx";
+import { evaluateMdxString, Fn, type InlineChildren, Url } from "@minitype/tsx";
 import { resetCitations } from "./bibliography.js";
 import * as components from "./components.js";
 import { APPENDIX_HEADING_PREFIX, MAIN_START } from "./frontmatter.js";
@@ -57,10 +52,7 @@ const mdxComponents = {
     if (footnoteRef !== undefined && id?.startsWith("user-content-fnref-")) {
       return Fn({ label: id.slice("user-content-fnref-".length) });
     }
-    return Command({
-      link: { type: "url", url: href ?? "" },
-      children: children ?? href,
-    });
+    return Url({ href: href ?? "", children });
   },
 };
 

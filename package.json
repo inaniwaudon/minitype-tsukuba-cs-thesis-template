@@ -14,7 +14,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
-    "@minitype/minitype": "^0.2.0",
+    "@minitype/minitype": "^0.2.1",
     "@minitype/tsx": "^0.2.2"
   },
   "devDependencies": {
